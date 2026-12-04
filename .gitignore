@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# AI Studio internal artifacts (temp media, caches)
+.aistudio/
+
+# Large local source PDFs — kept on disk but out of the app/repo
+docs/source-material/

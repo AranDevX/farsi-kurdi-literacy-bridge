@@ -1,0 +1,6 @@
+{
+  "name": "کتاب تعاملی ترکیبات فارسی اول ابتدایی",
+  "description": "کتاب تعاملی دوزبانه (فارسی و کوردی سۆرانی) آموزش ترکیبات کلاس اول ابتدایی با پوینتر فلزی همگام با صدا، داستان‌های تصویری و استودیو صداگذاری معلم برای شاد",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

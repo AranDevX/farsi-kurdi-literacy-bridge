@@ -1,0 +1,107 @@
+export type LangMode = 'both' | 'fa' | 'ku';
+
+export type ComboDirection = 'cv' | 'vc';
+
+export type LetterPreset = 'lesson1' | 'toDal' | 'toSin' | 'toTe' | 'toNun' | 'toZe' | 'all';
+
+export type FindMode = 'seq' | 'rand';
+
+export type WorkspaceMode = 'quiz' | 'free';
+
+export type StudioTab = 'stories' | 'letters' | 'combos' | 'words';
+
+export type ToastType = 'info' | 'success' | 'error';
+
+export type PointerSpeed = 'normal' | 'slow';
+
+export type TtsVoiceName = 'Kore' | 'Zephyr' | 'Charon' | 'Puck' | 'Fenrir';
+
+export type TtsLangScope = 'fa' | 'ku' | 'both';
+
+export interface RedVowel {
+  id: number;
+  code: string;
+  label: string;
+  initial: string;
+  nonInit: string;
+  suffix: string;
+  speech: string;
+}
+
+export interface BlackConsonant {
+  id: number;
+  code: string;
+  char: string;
+  nonFinal: string;
+  final: string;
+  display: string;
+  pure: string;
+  isHe?: boolean;
+}
+
+export interface WordItem {
+  key: string;
+  word: string;
+  emoji: string;
+  ku: string;
+  parts: string[];
+  reqB: number[];
+  reqR: number[];
+}
+
+export interface MeaningfulVC {
+  emoji: string;
+  ku: string;
+}
+
+export interface StoryScene {
+  key: string;
+  fa: string;
+  ku: string;
+}
+
+export interface StoryData {
+  id: number;
+  title: string;
+  borderClass: string;
+  scenes: StoryScene[];
+}
+
+export interface ParentTip {
+  fa: string;
+  ku: string;
+}
+
+export interface PointerSplitPoints {
+  p1: number;
+  p2: number;
+}
+
+export interface PointerState {
+  visible: boolean;
+  x: number;
+  y: number;
+  tapping: boolean;
+}
+
+export interface StudioItem {
+  key: string;
+  title: string;
+  script: string;
+  faScript: string;
+  kuScript?: string;
+  recommendHumanRecording?: boolean;
+}
+
+export interface ToastMessage {
+  text: string;
+  type: ToastType;
+}
+
+declare global {
+  interface Window {
+    EMBEDDED_AUDIO?: Record<string, string>;
+    HIDE_STUDIO_FOR_STUDENTS?: boolean;
+    POINTER_SPLIT_POINTS?: PointerSplitPoints;
+  }
+}

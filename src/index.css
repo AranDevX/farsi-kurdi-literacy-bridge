@@ -1,0 +1,399 @@
+@import "tailwindcss";
+
+:root {
+  --red-sign: #dc2626;
+  --black-sign: #111827;
+  --blue-combo: #1d4ed8;
+  --paper-cream: #fffdf7;
+  --paper-warm: #fef7e5;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+  background-color: var(--paper-cream);
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(254, 240, 138, 0.28), transparent 36%),
+    radial-gradient(circle at 88% 18%, rgba(186, 230, 253, 0.34), transparent 38%),
+    linear-gradient(180deg, #fffdf7 0%, #fefaf0 52%, #f5fbff 100%);
+  color: #1e293b;
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding-top: 66px;
+  padding-bottom: 84px;
+  user-select: none;
+}
+
+/* مدیریت نمایش دوزبانه (both | fa | ku) */
+body[data-lang="fa"] .lang-ku {
+  display: none !important;
+}
+body[data-lang="ku"] .lang-fa {
+  display: none !important;
+}
+
+/* ورود نرم صفحه‌های کتاب */
+@keyframes pageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.book-page-enter {
+  animation: pageEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* کاغذ خط‌دار ملایم شبیه دفتر کلاس اول */
+.notebook-paper {
+  background-color: #fffef9;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 35px,
+    rgba(59, 130, 246, 0.06) 35px,
+    rgba(59, 130, 246, 0.06) 36.5px
+  );
+}
+
+/* خط زمینه استاندارد کلاس اول */
+.baseline-text {
+  position: relative;
+  display: inline-block;
+  line-height: 1.45;
+  padding-bottom: 4px;
+}
+.baseline-text::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: 3px;
+  height: 2.5px;
+  background-color: rgba(100, 116, 139, 0.38);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* دکمه‌های لمسی کودک‌پسند */
+.btn-3d {
+  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s ease, background-color 0.15s ease;
+  border-bottom-width: 4px;
+  min-height: 46px;
+}
+.btn-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+.btn-3d:focus-visible,
+button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* کارت‌های لمسی ترکیبات */
+.flashcard {
+  background: #ffffff;
+  border: 2.5px solid #93c5fd;
+  border-bottom-width: 5px;
+  border-radius: 18px;
+  color: var(--blue-combo);
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.08);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  touch-action: none;
+  cursor: grab;
+  min-width: 62px;
+  min-height: 54px;
+}
+.flashcard:active {
+  transform: scale(0.95);
+  cursor: grabbing;
+}
+.flashcard.selected-card {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+  transform: translateY(-3px) scale(1.04);
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 9998;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.14) rotate(-2deg);
+  box-shadow: 0 16px 30px rgba(29, 78, 216, 0.28);
+  opacity: 0.96;
+}
+
+/* جدول تمیز و جادار ترکیبات */
+.table-scroll {
+  max-height: 54vh;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 24px;
+  border: 2.5px solid #e2d9c8;
+  background: #fffefb;
+  box-shadow: 0 10px 26px rgba(120, 88, 42, 0.08);
+}
+.syllable-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.syllable-table th,
+.syllable-table td {
+  border-left: 1.5px solid #ece5d8;
+  border-bottom: 1.5px solid #ece5d8;
+  text-align: center;
+  vertical-align: middle;
+  min-width: 82px;
+  height: 72px;
+  padding: 6px;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.syllable-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #fff1f2;
+  color: var(--red-sign);
+  border-bottom: 3px solid #fca5a5;
+  font-weight: 900;
+  cursor: pointer;
+}
+.syllable-table tbody th.black-cell {
+  position: sticky;
+  right: 0;
+  z-index: 15;
+  background: #f8f6f0;
+  color: var(--black-sign);
+  border-left: 3px solid #cbd5e1;
+  font-weight: 900;
+  min-width: 76px;
+  cursor: pointer;
+}
+.syllable-table thead th.corner-cell {
+  position: sticky;
+  top: 0;
+  right: 0;
+  z-index: 30;
+  background: #eff6ff;
+  color: #1e3a8a;
+  border-left: 3px solid #cbd5e1;
+  border-bottom: 3px solid #fca5a5;
+  cursor: default;
+}
+.syllable-cell {
+  color: var(--blue-combo);
+  font-weight: 900;
+  font-size: 1.75rem;
+  background: #fffefb;
+  cursor: pointer;
+  position: relative;
+}
+.syllable-cell:hover {
+  background: #eff6ff;
+}
+
+/* هایلایت‌های نورانی و پرتو تلاقی همگام با پوینتر فلزی */
+.ptr-header-active {
+  background: #f59e0b !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 3px #b45309;
+}
+.ptr-row-beam {
+  background: #fef9c3 !important;
+}
+.ptr-col-beam {
+  background: #ffe4e6 !important;
+}
+.ptr-cell-active {
+  background: #dbeafe !important;
+  box-shadow: inset 0 0 0 4px #2563eb, 0 0 22px rgba(37, 99, 235, 0.36);
+  transform: scale(1.04);
+}
+
+/* پوینتر فلزی تلسکوپی سراسری (Fixed) */
+.metal-pointer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  width: 154px;
+  height: 48px;
+  opacity: 0;
+  transform-origin: 12px 24px;
+  transition:
+    left 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease,
+    transform 0.22s ease;
+  filter: drop-shadow(0 10px 14px rgba(15, 23, 42, 0.34));
+}
+.metal-pointer.ptr-show {
+  opacity: 1;
+}
+.metal-pointer.ptr-tap {
+  transform: translate(-12px, -24px) rotate(-25deg) scale(0.92);
+}
+.metal-pointer:not(.ptr-tap) {
+  transform: translate(-12px, -24px) rotate(-32deg) scale(1);
+}
+.tip-halo {
+  animation: tipGlow 0.9s infinite alternate;
+}
+@keyframes tipGlow {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+/* بازخورد درست و غلط */
+.cell-correct {
+  background: #dcfce7 !important;
+  color: #15803d !important;
+  box-shadow: inset 0 0 0 3px #22c55e;
+}
+.cell-wrong {
+  background: #fee2e2 !important;
+  animation: shakeAnim 0.4s ease;
+}
+@keyframes shakeAnim {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* انیمیشن‌های زنده کاراکترهای داستان */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes runWin {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-145px); }
+}
+@keyframes runSec {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-82px); }
+}
+@keyframes hatDrop {
+  0% { transform: translateY(-68px) rotate(-14deg) scale(0.45); opacity: 0; }
+  65% { transform: translateY(4px) rotate(4deg) scale(1.08); opacity: 1; }
+  100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+}
+@keyframes popIn {
+  0% { transform: scale(0.45); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes rejectShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px) rotate(-3deg); }
+  75% { transform: translateX(6px) rotate(3deg); }
+}
+@keyframes waveHand {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-16deg); }
+}
+@keyframes sparklePulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+@keyframes mergePulse {
+  0% { transform: scale(0.92); }
+  50% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes drawMaddah {
+  0% {
+    stroke-dasharray: 120;
+    stroke-dashoffset: 120;
+    opacity: 0.2;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dasharray: 120;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes hintPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); }
+  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
+
+.anim-float { animation: floatSlow 2.4s ease-in-out infinite; }
+.anim-run-win { animation: runWin 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-run-sec { animation: runSec 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-hat { animation: hatDrop 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-draw-maddah { animation: drawMaddah 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-pop { animation: popIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-reject { animation: rejectShake 0.85s ease-in-out infinite; }
+.anim-wave { animation: waveHand 1.4s ease-in-out infinite; transform-origin: center; }
+.anim-sparkle { animation: sparklePulse 1.5s ease-in-out infinite; }
+.anim-merge { animation: mergePulse 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.connect-hint-pulse { animation: hintPulse 1.2s ease-in-out infinite; }
+
+/* حالت سینمای افقی تمام‌صفحه (رندر شده داخل Portal مستقیم روی body) */
+.story-cinema-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: linear-gradient(135deg, #fffdf7 0%, #f0f9ff 52%, #fef9ec 100%);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+/* موج صدا هنگام پخش */
+.speaking-wave {
+  animation: wavePulse 0.85s infinite;
+}
+@keyframes wavePulse {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+  70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+
+#confettiCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9997;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-page-enter,
+  .anim-float,
+  .anim-run-win,
+  .anim-run-sec,
+  .anim-hat,
+  .anim-pop,
+  .anim-reject,
+  .anim-wave,
+  .anim-sparkle,
+  .anim-merge,
+  .tip-halo,
+  .speaking-wave {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

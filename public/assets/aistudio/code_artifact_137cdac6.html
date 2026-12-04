@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>کتاب تعاملی ترکیبات فارسی اول ابتدایی | کتێبی کارلێکی لێکدانی پیتەکان</title>
+
+  <!-- فونت خوانای فارسی و کوردی وزیرمتن با جایگزین سیستمی برای حالت آفلاین -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --red-sign: #dc2626;
+      --black-sign: #111827;
+      --blue-combo: #1d4ed8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Vazirmatn', 'Tahoma', 'Segoe UI', sans-serif;
+      background: linear-gradient(180deg, #f0f9ff 0%, #f8fafc 50%, #fefce8 100%);
+      color: #1e293b;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-top: 68px;
+      padding-bottom: 84px;
+      user-select: none;
+    }
+
+    /* مدیریت نمایش دوزبانه (both | fa | ku) */
+    body[data-lang="fa"] .lang-ku { display: none !important; }
+    body[data-lang="ku"] .lang-fa { display: none !important; }
+
+    /* خط زمینه استاندارد کلاس اول */
+    .baseline-text {
+      position: relative;
+      display: inline-block;
+      line-height: 1.45;
+      padding-bottom: 4px;
+    }
+    .baseline-text::after {
+      content: '';
+      position: absolute;
+      left: -4px;
+      right: -4px;
+      bottom: 3px;
+      height: 2.5px;
+      background-color: rgba(100, 116, 139, 0.35);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    /* دکمه‌های لمسی کودک‌پسند */
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      border-bottom-width: 4px;
+      min-height: 46px;
+    }
+    .btn-3d:active {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    /* کارت‌های لمسی ترکیبات */
+    .flashcard {
+      background: #ffffff;
+      border: 2.5px solid #93c5fd;
+      border-bottom-width: 5px;
+      border-radius: 18px;
+      color: var(--blue-combo);
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.08);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      touch-action: none;
+      cursor: grab;
+      min-width: 62px;
+      min-height: 54px;
+    }
+    .flashcard:active { transform: scale(0.95); cursor: grabbing; }
+    .flashcard.selected-card {
+      border-color: #f59e0b;
+      background: #fffbeb;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+      transform: translateY(-3px) scale(1.04);
+    }
+    .drag-ghost {
+      position: fixed;
+      z-index: 9998;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.14) rotate(-2deg);
+      box-shadow: 0 16px 30px rgba(29, 78, 216, 0.28);
+      opacity: 0.96;
+    }
+
+    /* جدول تمیز و جادار ترکیبات */
+    .table-scroll {
+      max-height: 56vh;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 22px;
+      border: 2.5px solid #cbd5e1;
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    .syllable-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+    }
+    .syllable-table th,
+    .syllable-table td {
+      border-left: 1.5px solid #e2e8f0;
+      border-bottom: 1.5px solid #e2e8f0;
+      text-align: center;
+      vertical-align: middle;
+      min-width: 82px;
+      height: 70px;
+      padding: 6px;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .syllable-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #fef2f2;
+      color: var(--red-sign);
+      border-bottom: 3px solid #fca5a5;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .syllable-table tbody th.black-cell {
+      position: sticky;
+      right: 0;
+      z-index: 15;
+      background: #f8fafc;
+      color: var(--black-sign);
+      border-left: 3px solid #94a3b8;
+      font-weight: 900;
+      min-width: 76px;
+      cursor: pointer;
+    }
+    .syllable-table thead th.corner-cell {
+      position: sticky;
+      top: 0;
+      right: 0;
+      z-index: 30;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border-left: 3px solid #94a3b8;
+      border-bottom: 3px solid #fca5a5;
+      cursor: default;
+    }
+    .syllable-cell {
+      color: var(--blue-combo);
+      font-weight: 900;
+      font-size: 1.75rem;
+      background: #ffffff;
+      cursor: pointer;
+      position: relative;
+    }
+    .syllable-cell:hover { background: #eff6ff; }
+
+    /* هایلایت‌های همگام با پوینتر فلزی */
+    .ptr-header-active {
+      background: #f59e0b !important;
+      color: #ffffff !important;
+      box-shadow: inset 0 0 0 3px #b45309;
+    }
+    .ptr-row-beam { background: #fef9c3 !important; }
+    .ptr-col-beam { background: #fee2e2 !important; }
+    .ptr-cell-active {
+      background: #dbeafe !important;
+      box-shadow: inset 0 0 0 4px #2563eb, 0 0 18px rgba(37, 99, 235, 0.35);
+      transform: scale(1.03);
+    }
+
+    /* پوینتر فلزی تلسکوپی سراسری (Fixed) */
+    #globalMetalPointer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      pointer-events: none;
+      width: 150px;
+      height: 46px;
+      opacity: 0;
+      transform-origin: 12px 23px;
+      transition: left 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.25s ease,
+                  transform 0.22s ease;
+      filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.35));
+    }
+    #globalMetalPointer.ptr-show { opacity: 1; }
+    #globalMetalPointer.ptr-tap {
+      transform: translate(-12px, -23px) rotate(-26deg) scale(0.92);
+    }
+    #globalMetalPointer:not(.ptr-tap) {
+      transform: translate(-12px, -23px) rotate(-32deg) scale(1);
+    }
+    .tip-halo { animation: tipGlow 0.9s infinite alternate; }
+    @keyframes tipGlow {
+      0% { opacity: 0.55; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.22); }
+    }
+
+    /* بازخورد درست و غلط */
+    .cell-correct {
+      background: #dcfce7 !important;
+      color: #15803d !important;
+      box-shadow: inset 0 0 0 3px #22c55e;
+    }
+    .cell-wrong {
+      background: #fee2e2 !important;
+      animation: shakeAnim 0.4s ease;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* انیمیشن‌های داستان‌ها */
+    @keyframes floatSlow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    @keyframes runWin { 0% { transform: translateX(0); } 100% { transform: translateX(-140px); } }
+    @keyframes runSec { 0% { transform: translateX(0); } 100% { transform: translateX(-80px); } }
+    @keyframes hatDrop { 0% { transform: translateY(-70px) scale(0.4); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+    @keyframes popIn { 0% { transform: scale(0.45); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes rejectShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+    .anim-float { animation: floatSlow 2.3s ease-in-out infinite; }
+    .anim-run-win { animation: runWin 2.4s ease-out forwards; }
+    .anim-run-sec { animation: runSec 2.4s ease-out forwards; }
+    .anim-hat { animation: hatDrop 0.9s cubic-bezier(.22,1,.36,1) forwards; }
+    .anim-pop { animation: popIn 0.55s cubic-bezier(.22,1,.36,1) forwards; }
+    .anim-reject { animation: rejectShake 0.8s ease-in-out infinite; }
+
+    /* حالت سینمای افقی تمام‌صفحه برای صفحات ۴، ۵ و ۶ */
+    .story-cinema-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 80 !important;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 60%, #fefce8 100%) !important;
+      padding: 16px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      overflow-y: auto !important;
+    }
+
+    /* موج صدا هنگام پخش */
+    .speaking-wave { animation: wavePulse 0.85s infinite; }
+    @keyframes wavePulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9997;
+    }
+  </style>
+
+  <!-- بلوک صداهای MP3 تعبیه‌شده (هنگام خروجی گرفتن برای شاد خودکار پر می‌شود) -->
+  <script id="embeddedAudioBlock">
+    /*__EMBEDDED_AUDIO_START__*/
+    window.EMBEDDED_AUDIO = {};
+    window.HIDE_STUDIO_FOR_STUDENTS = false;
+    window.POINTER_SPLIT_POINTS = { p1: 35, p2: 70 };
+    /*__EMBEDDED_AUDIO_END__*/
+  </script>
+</head>
+<body data-lang="both">
+
+  <!-- بوم جشن و کنفتی -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- پوینتر فلزی تلسکوپی سراسری (همگام با صدا) -->
+  <div id="globalMetalPointer" aria-hidden="true">
+    <svg viewBox="0 0 160 48" width="150" height="46" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="shaftGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f8fafc"/>
+          <stop offset="35%" stop-color="#cbd5e1"/>
+          <stop offset="68%" stop-color="#64748b"/>
+          <stop offset="100%" stop-color="#e2e8f0"/>
+        </linearGradient>
+        <linearGradient id="gripGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ef4444"/>
+          <stop offset="50%" stop-color="#dc2626"/>
+          <stop offset="100%" stop-color="#991b1b"/>
+        </linearGradient>
+        <radialGradient id="haloGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="55%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="24" r="11" fill="url(#haloGrad)" class="tip-halo"/>
+      <circle cx="12" cy="24" r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"/>
+      <rect x="16" y="21.5" width="38" height="5" rx="2" fill="url(#shaftGrad)" stroke="#475569" stroke-width="0.6"/>
+      <rect x="52" y="20" width="36" height="8" rx="2.5" fill="url(#shaftGrad)" stroke="#475569" stroke-width="0.7"/>
+      <rect x="86" y="18.5" width="24" height="11" rx="3" fill="url(#shaftGrad)" stroke="#334155" stroke-width="0.8"/>
+      <rect x="108" y="16" width="46" height="16" rx="7" fill="url(#gripGrad)" stroke="#7f1d1d" stroke-width="1.2"/>
+      <line x1="118" y1="17" x2="118" y2="31" stroke="#fca5a5" stroke-width="1.3" opacity="0.6"/>
+      <line x1="127" y1="17" x2="127" y2="31" stroke="#fca5a5" stroke-width="1.3" opacity="0.6"/>
+      <line x1="136" y1="17" x2="136" y2="31" stroke="#fca5a5" stroke-width="1.3" opacity="0.6"/>
+    </svg>
+  </div>
+
+  <!-- ================= نوار بالای مینیمال (فقط ۳ آیتم) ================= -->
+  <header class="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 h-16 flex items-center justify-between gap-2">
+      <!-- ۱. دکمه منوی کشویی -->
+      <button onclick="openDrawer()" class="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xl flex items-center justify-center shrink-0" aria-label="منو">
+        ☰
+      </button>
+
+      <!-- ۲. عنوان صفحه + شماره صفحه + نوار پیشرفت باریک -->
+      <div class="flex-1 min-w-0 text-center px-1">
+        <div class="flex items-center justify-center gap-2">
+          <span id="topPageNumber" class="text-[11px] font-black bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full shrink-0">صفحه ۱ از ۱۲</span>
+          <h1 id="topPageTitle" class="text-xs sm:text-sm font-black text-slate-800 truncate">خوش‌آمدگویی</h1>
+        </div>
+        <div class="w-full max-w-xs mx-auto h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+          <div id="topProgressBar" class="h-full bg-gradient-to-l from-blue-600 to-sky-400 rounded-full transition-all duration-300" style="width: 8.33%"></div>
+        </div>
+      </div>
+
+      <!-- ۳. نشان ستاره (باز کردن کارنامه) -->
+      <button onclick="openCertificateModal()" class="h-11 px-3 rounded-2xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 font-black text-sm flex items-center gap-1 shrink-0">
+        <span>⭐</span>
+        <span id="starCountTop">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= منوی کشویی (Drawer) ================= -->
+  <div id="drawerBackdrop" onclick="closeDrawer()" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden"></div>
+  <aside id="sideDrawer" class="fixed top-0 right-0 bottom-0 z-50 w-72 max-w-[85vw] bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 bg-gradient-to-l from-blue-600 to-indigo-600 text-white flex items-center justify-between">
+      <div>
+        <h2 class="font-black text-base">فهرست کتاب تعاملی</h2>
+        <p class="lang-ku text-xs text-blue-100 font-bold">پێڕستی کتێبی کارلێکی</p>
+      </div>
+      <button onclick="closeDrawer()" class="w-9 h-9 rounded-full bg-white/20 text-white font-black">✕</button>
+    </div>
+
+    <div class="p-3.5 overflow-y-auto flex-1 space-y-4">
+      <!-- تغییر زبان سه‌حالته -->
+      <div class="space-y-1.5">
+        <p class="text-xs font-extrabold text-slate-500">زبان راهنما / زمانی ڕێنمایی:</p>
+        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl">
+          <button onclick="setLangMode('both')" id="drwLang-both" class="py-1.5 rounded-xl text-[11px] font-black bg-white text-blue-700 shadow-sm">دوزبانه</button>
+          <button onclick="setLangMode('fa')" id="drwLang-fa" class="py-1.5 rounded-xl text-[11px] font-bold text-slate-600">فارسی</button>
+          <button onclick="setLangMode('ku')" id="drwLang-ku" class="py-1.5 rounded-xl text-[11px] font-bold text-slate-600">کوردی</button>
+        </div>
+      </div>
+
+      <!-- قطع/وصل افکت‌های صوتی -->
+      <button onclick="toggleChimes()" id="drawerChimeBtn" class="w-full py-2 px-3 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-extrabold flex items-center justify-between">
+        <span>🔔 صدای افکت‌ها و تشویق</span>
+        <span id="drawerChimeStatus">روشن</span>
+      </button>
+
+      <!-- دکمه استودیو صداگذاری معلم (در نسخه خروجی دانش‌آموز مخفی می‌شود) -->
+      <button id="drawerStudioBtn" onclick="closeDrawer(); openAudioStudio();" class="btn-3d w-full bg-rose-600 hover:bg-rose-700 border-rose-800 text-white py-2.5 px-3 rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow">
+        <span>🎧</span>
+        <span>استودیو صداگذاری معلم</span>
+      </button>
+
+      <!-- فهرست پرش سریع به ۱۲ صفحه -->
+      <div class="space-y-1">
+        <p class="text-xs font-extrabold text-slate-500 mb-1">رفتن سریع به صفحه:</p>
+        <div id="drawerPageList" class="space-y-1"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= محتوای اصلی ۱۲ صفحه (هر بار فقط ۱ صفحه نمایش داده می‌شود) ================= -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 py-4">
+
+    <!-- ==================== صفحه ۱: خوش‌آمدگویی و انتخاب زبان ==================== -->
+    <section id="page-1" class="wizard-page space-y-5 text-center">
+      <div class="bg-white rounded-[30px] p-6 sm:p-8 border-2 border-blue-100 shadow-lg space-y-5">
+        <div class="text-6xl">📚✨</div>
+        <div class="space-y-1.5">
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-800">
+            <span class="lang-fa block">سلام قهرمان کلاس اول!</span>
+            <span class="lang-ku block text-emerald-700 text-xl sm:text-2xl mt-1">سڵاو پاڵەوانی پۆلی یەکەم!</span>
+          </h2>
+          <p class="lang-fa text-sm text-slate-500 font-semibold">بیا با هم خیلی ساده و مرحله‌به‌مرحله ترکیبات فارسی را یاد بگیریم.</p>
+          <p class="lang-ku text-sm text-emerald-800 font-semibold">وەرە پێکەوە زۆر بە ئاسانی و هەنگاو بە هەنگاو لێکدانی پیتە فارسییەکان فێربین.</p>
+        </div>
+
+        <!-- ۳ کارت بزرگ انتخاب زبان -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <button onclick="setLangMode('both')" id="p1Lang-both" class="btn-3d p-4 rounded-2xl border-2 border-blue-500 bg-blue-50 text-blue-900 font-black text-base shadow-sm">
+            <div class="text-2xl mb-1">🇮🇷 ☀️</div>
+            <div>فارسی + کوردی</div>
+            <div class="text-[11px] font-bold text-blue-600 mt-0.5">پیشنهادی (دوزبانه)</div>
+          </button>
+          <button onclick="setLangMode('fa')" id="p1Lang-fa" class="btn-3d p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-black text-base">
+            <div class="text-2xl mb-1">🇮🇷</div>
+            <div>فقط فارسی</div>
+          </button>
+          <button onclick="setLangMode('ku')" id="p1Lang-ku" class="btn-3d p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-black text-base">
+            <div class="text-2xl mb-1">☀️</div>
+            <div>تەنها کوردی</div>
+          </button>
+        </div>
+
+        <button onclick="goToPage(2)" class="btn-3d w-full bg-gradient-to-l from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 border-indigo-900 text-white py-4 rounded-2xl font-black text-lg shadow-lg">
+          <span class="lang-fa">شروع یادگیری 🚀</span>
+          <span class="lang-fa lang-ku mx-1">|</span>
+          <span class="lang-ku">دەستپێکردن 🚀</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۲: راز رنگ‌ها ==================== -->
+    <section id="page-2" class="wizard-page hidden space-y-4">
+      <div class="text-center space-y-1">
+        <h2 class="text-xl font-black text-slate-800">
+          <span class="lang-fa">رازِ سه رنگِ جادویی!</span>
+          <span class="lang-ku block text-emerald-700 text-lg">نهێنیی سێ ڕەنگە جادووییەکە!</span>
+        </h2>
+      </div>
+
+      <div class="space-y-3.5">
+        <!-- کارت قرمز -->
+        <div class="bg-red-50 border-2 border-red-200 rounded-3xl p-4 sm:p-5 flex items-center gap-4 shadow-sm">
+          <div class="w-20 h-20 rounded-2xl bg-red-600 text-white font-black text-4xl flex items-center justify-center shadow shrink-0">آ ا</div>
+          <div class="space-y-1">
+            <h3 class="text-base sm:text-lg font-black text-red-700">نشانه‌های قرمز (صدادار)</h3>
+            <p class="lang-fa text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed">این‌ها صدای بلند و آوازخوان دارند و به بقیه نشانه‌ها صدا می‌دهند.</p>
+            <p class="lang-ku text-xs sm:text-sm text-emerald-900 font-semibold leading-relaxed">پیتە سوورەکان (دەنگدار): دەنگی بڵند و ئاوازیان هەیە و دەنگ دەدەن بە پیتەکانی تر.</p>
+          </div>
+        </div>
+
+        <!-- کارت سیاه -->
+        <div class="bg-slate-50 border-2 border-slate-300 rounded-3xl p-4 sm:p-5 flex items-center gap-4 shadow-sm">
+          <div class="w-20 h-20 rounded-2xl bg-slate-900 text-white font-black text-4xl flex items-center justify-center shadow shrink-0">بـ ب</div>
+          <div class="space-y-1">
+            <h3 class="text-base sm:text-lg font-black text-slate-900">نشانه‌های سیاه (کم‌صدا)</h3>
+            <p class="lang-fa text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed">صدای کوتاه و ساکن دارند مثل <strong>«بْ... بْ...»</strong> و برای خوانده شدن دست نشانه قرمز را می‌گیرند.</p>
+            <p class="lang-ku text-xs sm:text-sm text-emerald-900 font-semibold leading-relaxed">پیتە ڕەشەکان (کەم‌دەنگ): دەنگی کورت و بێ‌جووڵەیان هەیە وەک «بْ...» و دەستی پیتی سوور دەگرن.</p>
+          </div>
+        </div>
+
+        <!-- کارت آبی -->
+        <div class="bg-blue-50 border-2 border-blue-200 rounded-3xl p-4 sm:p-5 flex items-center gap-4 shadow-sm">
+          <div class="w-20 h-20 rounded-2xl bg-white border-3 border-blue-400 text-blue-700 font-black text-3xl flex flex-col items-center justify-center shadow shrink-0">
+            <span class="baseline-text">با</span>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-base sm:text-lg font-black text-blue-700">ترکیبِ آبی (یک‌تکه روی خط زمینه)</h3>
+            <p class="lang-fa text-xs sm:text-sm text-slate-700 font-semibold leading-relaxed">وقتی سیاه و قرمز دوست می‌شوند، یک ترکیبِ آبی می‌سازند که یک‌نفس خوانده می‌شود: مثل <strong>«با»</strong> و <strong>«آب»</strong>!</p>
+            <p class="lang-ku text-xs sm:text-sm text-emerald-900 font-semibold leading-relaxed">کاتێک ڕەش و سوور هاوڕێ دەبن، پێکەوە دەبنە شین و بە یەک هەناسە دەخوێنرێنەوە: وەک «با» و «آب»!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۳: انتخاب نشانه‌های درس ==================== -->
+    <section id="page-3" class="wizard-page hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-indigo-100 shadow-sm space-y-4">
+        <div class="text-center space-y-1">
+          <h2 class="text-lg sm:text-xl font-black text-slate-800">
+            <span class="lang-fa">امروز کدام نشانه‌ها را خوانده‌ایم؟</span>
+            <span class="lang-ku block text-emerald-700 text-base">ئەمڕۆ کام پیتانەمان خوێندووە؟</span>
+          </h2>
+        </div>
+
+        <!-- دکمه‌های انتخاب سریع -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button onclick="applyLetterPreset('lesson1')" class="px-3 py-1.5 rounded-2xl bg-amber-100 text-amber-950 border border-amber-300 text-xs font-black">🌟 درس ۱: آ و ب</button>
+          <button onclick="applyLetterPreset('toDal')" class="px-3 py-1.5 rounded-2xl bg-sky-100 text-sky-900 text-xs font-bold">تا د</button>
+          <button onclick="applyLetterPreset('toSin')" class="px-3 py-1.5 rounded-2xl bg-blue-100 text-blue-900 text-xs font-bold">تا س</button>
+          <button onclick="applyLetterPreset('toNun')" class="px-3 py-1.5 rounded-2xl bg-indigo-100 text-indigo-900 text-xs font-bold">تا ن</button>
+          <button onclick="applyLetterPreset('all')" class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-900 text-xs font-bold">همه نشانه‌ها</button>
+        </div>
+
+        <!-- ۶ نشانه قرمز -->
+        <div class="bg-red-50/70 rounded-2xl p-3 border border-red-200 space-y-2">
+          <p class="text-xs font-black text-red-700">🔴 نشانه‌های قرمز (صدادار) | پیتە سوورەکان:</p>
+          <div id="p3RedGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- ۳۱ نشانه سیاه (قابل باز و بسته شدن برای خلوتی صفحه) -->
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-black text-slate-800">⚫ نشانه‌های سیاه (کم‌صدا) | پیتە ڕەشەکان:</p>
+            <button onclick="toggleFullConsonants()" id="toggleConsBtn" class="text-xs font-extrabold text-blue-600 underline">نمایش همه ۳۱ نشانه</button>
+          </div>
+          <div id="p3BlackGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۴: داستان ۱ (مسابقه دو برادرِ «آ») ==================== -->
+    <section id="page-4" class="wizard-page hidden">
+      <div id="storyContainer-0" class="bg-white rounded-[28px] p-4 sm:p-5 border-2 border-red-200 shadow-lg space-y-4"></div>
+    </section>
+
+    <!-- ==================== صفحه ۵: داستان ۲ (راز دست‌های «بْ») ==================== -->
+    <section id="page-5" class="wizard-page hidden">
+      <div id="storyContainer-1" class="bg-white rounded-[28px] p-4 sm:p-5 border-2 border-slate-300 shadow-lg space-y-4"></div>
+    </section>
+
+    <!-- ==================== صفحه ۶: داستان ۳ (جشن دوستی «با» و «آب») ==================== -->
+    <section id="page-6" class="wizard-page hidden">
+      <div id="storyContainer-2" class="bg-white rounded-[28px] p-4 sm:p-5 border-2 border-blue-200 shadow-lg space-y-4"></div>
+    </section>
+
+    <!-- ==================== صفحه ۷: نمایش خودکار جدول با پوینتر فلزی ==================== -->
+    <section id="page-7" class="wizard-page hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 border-2 border-amber-200 shadow-sm text-center space-y-3">
+        <p id="p7StatusFa" class="lang-fa text-sm font-black text-slate-800">ببین پوینتر فلزی چطور «با»، «بابا» و «آب» را روی جدول می‌سازد!</p>
+        <p id="p7StatusKu" class="lang-ku text-xs font-bold text-emerald-800">ببینە نیشاندەرە کانزاییەکە چۆن «با»، «بابا» و «آب» دروست دەکات!</p>
+
+        <button id="p7DemoBtn" onclick="togglePage7Demo()" class="btn-3d w-full sm:w-auto bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 border-orange-700 text-white px-6 py-2.5 rounded-2xl font-black text-base shadow-md">
+          🎬 شروع نمایش با پوینتر فلزی
+        </button>
+
+        <!-- حباب نمایش مرحله فعلی دمو -->
+        <div id="p7StageBubble" class="hidden bg-blue-50 border-2 border-blue-300 rounded-2xl p-3 flex items-center justify-center gap-3 text-3xl sm:text-4xl font-black text-blue-800 anim-pop"></div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="syllable-table" id="p7Table"></table>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۸: جدول ترکیبات سیاه + قرمز مثل «با» ==================== -->
+    <section id="page-8" class="wizard-page hidden space-y-3.5">
+      <!-- نوار فشرده ترکیب فعال -->
+      <div class="bg-white rounded-3xl p-3.5 border-2 border-blue-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-2xl sm:text-3xl font-black">
+          <span id="p8Part1" class="text-slate-900 bg-slate-100 px-3 py-1 rounded-xl">بـ</span>
+          <span class="text-slate-400 text-lg">+</span>
+          <span id="p8Part2" class="text-red-600 bg-red-50 px-3 py-1 rounded-xl">ا</span>
+          <span class="text-slate-400 text-lg">=</span>
+          <span id="p8Result" class="text-blue-700 bg-blue-50 px-4 py-1 rounded-2xl border-2 border-blue-300 baseline-text">با</span>
+        </div>
+        <button id="p8ReplayBtn" onclick="replayPage8()" class="btn-3d bg-blue-600 hover:bg-blue-700 border-blue-800 text-white px-4 py-1.5 rounded-2xl font-extrabold text-xs sm:text-sm">
+          🔊 پخش دوباره
+        </button>
+      </div>
+
+      <p class="text-center text-xs font-bold text-slate-500">
+        <span class="lang-fa">روی هر ترکیب بزن، یا اول نشانه سیاه (راست) و بعد قرمز (بالا) را بزن!</span>
+        <span class="lang-ku block text-emerald-700">دەست بنێ بە هەر لێکدانێکدا، یان سەرەتا ڕەش و پاشان سوور هەڵبژێرە!</span>
+      </p>
+
+      <div class="table-scroll">
+        <table class="syllable-table" id="p8Table"></table>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۹: جدول ترکیبات قرمز + سیاه مثل «آب» ==================== -->
+    <section id="page-9" class="wizard-page hidden space-y-3.5">
+      <div class="bg-white rounded-3xl p-3.5 border-2 border-teal-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-2xl sm:text-3xl font-black flex-wrap">
+          <span id="p9Part1" class="text-red-600 bg-red-50 px-3 py-1 rounded-xl">آ</span>
+          <span class="text-slate-400 text-lg">+</span>
+          <span id="p9Part2" class="text-slate-900 bg-slate-100 px-3 py-1 rounded-xl">ب</span>
+          <span class="text-slate-400 text-lg">=</span>
+          <span id="p9Result" class="text-blue-700 bg-blue-50 px-4 py-1 rounded-2xl border-2 border-blue-300 baseline-text">آب</span>
+          <span id="p9Meaning" class="text-sm font-black bg-emerald-100 text-emerald-800 px-3 py-1 rounded-xl">💧 ئاو</span>
+        </div>
+        <button id="p9ReplayBtn" onclick="replayPage9()" class="btn-3d bg-teal-600 hover:bg-teal-700 border-teal-800 text-white px-4 py-1.5 rounded-2xl font-extrabold text-xs sm:text-sm">
+          🔊 پخش دوباره
+        </button>
+      </div>
+
+      <p class="text-center text-xs font-bold text-slate-500">
+        <span class="lang-fa">روی هر خانه بزن، یا اول قرمز (بالا) و بعد سیاه (راست) را بزن!</span>
+        <span class="lang-ku block text-emerald-700">دەست بنێ بە هەر خانەیەکدا، یان سەرەتا سوور و پاشان ڕەش هەڵبژێرە!</span>
+      </p>
+
+      <div class="table-scroll">
+        <table class="syllable-table" id="p9Table"></table>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۱۰: بازی پیدا کن! ==================== -->
+    <section id="page-10" class="wizard-page hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 border-2 border-purple-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex bg-slate-100 p-1 rounded-2xl">
+            <button onclick="setFindMode('seq')" id="p10SeqBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">ترتیبی</button>
+            <button onclick="setFindMode('rand')" id="p10RandBtn" class="px-3 py-1.5 rounded-xl text-xs font-black bg-purple-600 text-white">تصادفی 🎲</button>
+          </div>
+          <button onclick="nextFindTarget()" class="text-xs font-extrabold text-purple-700 bg-purple-50 px-3 py-1.5 rounded-xl border border-purple-200">سوال بعدی ⬅️</button>
+        </div>
+
+        <div class="bg-purple-50 rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button id="p10SpeakBtn" onclick="speakFindTarget()" class="btn-3d w-14 h-14 rounded-2xl bg-purple-600 hover:bg-purple-700 border-purple-800 text-white text-2xl flex items-center justify-center shrink-0">🔊</button>
+            <div>
+              <p class="lang-fa text-xs font-extrabold text-purple-800">این ترکیب را در جدول پیدا کن:</p>
+              <p class="lang-ku text-xs font-bold text-emerald-800">ئەمە لە خشتەکەدا بدۆزەرەوە:</p>
+              <div id="p10TargetDisplay" class="text-3xl font-black text-blue-700 mt-0.5 baseline-text">با</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="syllable-table" id="p10Table"></table>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۱۱: میز کلمه‌سازی با کارت‌ها ==================== -->
+    <section id="page-11" class="wizard-page hidden space-y-4">
+      <!-- سوییچ ساده دوحالته -->
+      <div class="flex justify-center">
+        <div class="inline-flex bg-white p-1.5 rounded-2xl border-2 border-orange-200 shadow-sm gap-1">
+          <button onclick="setP11Mode('quiz')" id="p11QuizBtn" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-orange-500 text-white">🏆 مسابقه کلمه‌سازی</button>
+          <button onclick="setP11Mode('free')" id="p11FreeBtn" class="px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600">🖍️ میز آزاد</button>
+        </div>
+      </div>
+
+      <!-- حالت مسابقه کلمه‌سازی -->
+      <div id="p11QuizArea" class="space-y-3.5">
+        <div class="bg-white rounded-3xl p-4 border-2 border-orange-200 shadow-sm text-center space-y-3">
+          <div class="flex items-center justify-center gap-4">
+            <span id="p11Emoji" class="text-6xl">💧</span>
+            <div class="text-right space-y-1">
+              <p id="p11Ku" class="text-sm font-black text-emerald-800 bg-emerald-50 px-3 py-0.5 rounded-xl inline-block">کوردی: ئاو</p>
+              <div>
+                <button id="p11SpeakBtn" onclick="speakP11QuizWord()" class="btn-3d bg-orange-500 border-orange-700 text-white px-4 py-1.5 rounded-2xl text-sm font-black">🔊 گوش بده</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="p11Slots" class="min-h-[82px] bg-orange-50/70 border-2 border-dashed border-orange-300 rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2.5"></div>
+
+          <div class="flex justify-center gap-2">
+            <button onclick="clearP11Slots()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">پاک کن ↺</button>
+            <button onclick="nextP11QuizWord()" class="px-3.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-xs font-extrabold">کلمه بعدی ⬅️</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border-2 border-blue-100 shadow-sm">
+          <div id="p11Pool" class="flex flex-wrap items-center justify-center gap-3"></div>
+        </div>
+      </div>
+
+      <!-- حالت میز آزاد -->
+      <div id="p11FreeArea" class="hidden space-y-3.5">
+        <div class="bg-white rounded-3xl p-4 border-2 border-emerald-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-black text-emerald-900">تخته کلمه‌سازی آزاد (لمس کن یا بکش)</span>
+            <div class="flex gap-1.5">
+              <button onclick="readP11Free(this)" class="px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">🔊 بخوان</button>
+              <button onclick="clearP11Free()" class="px-3 py-1 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold">🗑️ پاک کن</button>
+            </div>
+          </div>
+          <div id="p11FreeZone" class="min-h-[96px] bg-emerald-50/50 border-2 border-dashed border-emerald-300 rounded-2xl p-3 flex flex-wrap items-center justify-center gap-2"></div>
+          <div class="text-center text-3xl font-black text-blue-800" id="p11FreePreview">---</div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border-2 border-blue-100 shadow-sm">
+          <div id="p11FreePool" class="flex flex-wrap items-center justify-center gap-2.5 max-h-[38vh] overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۱۲: کاربرگ نگارش و کارنامه ستاره‌دار ==================== -->
+    <section id="page-12" class="wizard-page hidden space-y-4">
+      <div class="flex items-center justify-between bg-white rounded-2xl p-3 border-2 border-teal-100 shadow-sm">
+        <span class="text-xs sm:text-sm font-black text-teal-900">📝 کاربرگ پرکردنی (کارت آبی را بکش داخل خانه خالی)</span>
+        <button onclick="initPage12Workbook()" class="text-xs font-extrabold bg-teal-50 text-teal-800 px-3 py-1.5 rounded-xl border border-teal-200">↺ دوباره</button>
+      </div>
+
+      <div class="table-scroll">
+        <table class="syllable-table" id="p12Table"></table>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 border-2 border-teal-200 shadow-sm">
+        <div id="p12Tray" class="flex flex-wrap items-center justify-center gap-2.5 min-h-[68px]"></div>
+      </div>
+
+      <button onclick="openCertificateModal()" class="btn-3d w-full bg-gradient-to-l from-amber-400 to-yellow-500 hover:from-amber-500 hover:to-yellow-600 border-amber-700 text-amber-950 py-3.5 rounded-2xl font-black text-base shadow-lg">
+        ⭐ مشاهده کارنامه ستاره‌دار برای شاد
+      </button>
+    </section>
+
+  </main>
+
+  <!-- ================= نوار پایین مینیمال (فقط ۲ دکمه بزرگ) ================= -->
+  <footer class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_16px_rgba(0,0,0,0.05)]">
+    <div class="max-w-3xl mx-auto px-3 py-2.5 grid grid-cols-2 gap-3">
+      <button id="prevPageBtn" onclick="prevPage()" class="btn-3d bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-1.5">
+        <span>➡️</span>
+        <span class="lang-fa">قبلی</span>
+        <span class="lang-fa lang-ku text-slate-400">|</span>
+        <span class="lang-ku">پێشوو</span>
+      </button>
+      <button id="nextPageBtn" onclick="nextPage()" class="btn-3d bg-blue-600 hover:bg-blue-700 border-blue-800 text-white rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-1.5">
+        <span class="lang-fa">بعدی</span>
+        <span class="lang-fa lang-ku text-blue-200">|</span>
+        <span class="lang-ku">داهاتوو</span>
+        <span>⬅️</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ================= مودال کارنامه ستاره‌دار (برای اسکرین‌شات در شاد) ================= -->
+  <div id="certModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4">
+    <div class="bg-gradient-to-b from-amber-50 via-white to-sky-50 rounded-3xl max-w-md w-full p-6 border-4 border-amber-300 shadow-2xl text-center space-y-4 relative">
+      <button onclick="closeCertificateModal()" class="absolute top-3 left-3 w-9 h-9 rounded-full bg-white text-slate-600 font-black shadow-sm">✕</button>
+      <div class="text-5xl">🏆</div>
+      <h3 class="text-xl font-black text-amber-900">کارنامه ستاره‌دار قهرمان</h3>
+      <input id="studentNameInput" type="text" placeholder="نام قشنگت را بنویس / ناوت بنووسە..." oninput="saveStudentName(this.value)" class="text-center font-extrabold text-slate-800 bg-white border-2 border-amber-300 rounded-2xl px-4 py-2 text-sm outline-none w-60">
+      <div class="bg-white rounded-2xl p-4 border-2 border-amber-200 shadow-sm">
+        <div class="text-4xl font-black text-amber-500">⭐ <span id="certStarsCount">0</span></div>
+        <div class="text-xs font-bold text-slate-500 mt-1">ستاره‌های من | ئەستێرەکانم</div>
+      </div>
+      <p class="bg-sky-100 text-sky-900 text-xs font-extrabold p-3 rounded-2xl">📸 از این کارنامه اسکرین‌شات بگیر و برای معلم مهربانت در گروه «شاد» بفرست!</p>
+      <button onclick="fireConfetti(); playWinChime();" class="btn-3d bg-amber-400 border-amber-600 text-amber-950 px-6 py-2 rounded-2xl font-black text-sm">🎉 جشن بگیر!</button>
+    </div>
+  </div>
+
+  <!-- ================= مودال استودیو صداگذاری معلم (۴ تب منظم) ================= -->
+  <div id="audioStudioModal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-2 sm:p-4">
+    <div class="bg-white rounded-[28px] max-w-3xl w-full max-h-[92vh] flex flex-col border-4 border-rose-200 shadow-2xl overflow-hidden">
+      <div class="p-4 bg-gradient-to-l from-rose-600 to-pink-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-black">🎧 استودیو صداگذاری معلم (MP3 و ضبط مستقیم)</h3>
+          <p class="text-xs text-rose-100 font-semibold">فایل‌های صوتی را وارد کنید تا پوینتر فلزی دقیقاً با صدای شما همگام شود.</p>
+        </div>
+        <button onclick="closeAudioStudio()" class="w-9 h-9 rounded-full bg-white/20 text-white font-black">✕</button>
+      </div>
+
+      <!-- ۴ تب استودیو -->
+      <div class="px-4 pt-3 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto">
+        <button onclick="setStudioTab('stories')" id="stTab-stories" class="px-3 py-2 rounded-t-xl text-xs font-black bg-white border-t-2 border-x-2 border-rose-200 text-rose-700 whitespace-nowrap">۱. داستان‌ها (۱۹)</button>
+        <button onclick="setStudioTab('letters')" id="stTab-letters" class="px-3 py-2 rounded-t-xl text-xs font-bold text-slate-600 whitespace-nowrap">۲. نشانه‌ها</button>
+        <button onclick="setStudioTab('combos')" id="stTab-combos" class="px-3 py-2 rounded-t-xl text-xs font-bold text-slate-600 whitespace-nowrap">۳. ترکیبات</button>
+        <button onclick="setStudioTab('words')" id="stTab-words" class="px-3 py-2 rounded-t-xl text-xs font-bold text-slate-600 whitespace-nowrap">۴. کلمات و تنظیم همگام‌سازی</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3 flex-1">
+        <!-- نوار ابزار دسته‌ای -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <span id="studioStatsText" class="text-xs font-black text-slate-700">۰ صدا بارگذاری شده</span>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="downloadAllScriptsTxt()" class="px-3 py-1.5 rounded-xl bg-sky-100 text-sky-900 text-xs font-extrabold">📄 دانلود کل متن‌ها (.txt)</button>
+            <label class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">
+              📁 بارگذاری دسته‌ای MP3
+              <input type="file" id="batchMp3Input" accept="audio/*" multiple class="hidden" onchange="handleBatchMp3(this.files)">
+            </label>
+          </div>
+        </div>
+
+        <!-- تنظیمات اسلایدر زمان‌بندی پوینتر (فقط در تب ۴ نمایش داده می‌شود) -->
+        <div id="syncTimingBox" class="hidden bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 space-y-3">
+          <p class="text-xs font-black text-amber-900">⏱️ تنظیم زمان‌بندی حرکت پوینتر (برای حالت تک‌فایل MP3 ترکیب):</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-bold">
+            <div>
+              <label class="block text-slate-700 mb-1">حرکت پوینتر به نشانه دوم: <strong id="split1Val" class="text-blue-700">35%</strong></label>
+              <input type="range" id="split1Slider" min="15" max="55" value="35" oninput="updateSplitPoints()" class="w-full accent-blue-600">
+            </div>
+            <div>
+              <label class="block text-slate-700 mb-1">حرکت پوینتر به خانه نتیجه: <strong id="split2Val" class="text-emerald-700">70%</strong></label>
+              <input type="range" id="split2Slider" min="50" max="90" value="70" oninput="updateSplitPoints()" class="w-full accent-emerald-600">
+            </div>
+          </div>
+        </div>
+
+        <div id="studioListContainer" class="space-y-2"></div>
+      </div>
+
+      <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="exportShadOfflineHtml()" class="btn-3d w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 border-emerald-900 text-white px-5 py-2.5 rounded-2xl font-black text-sm shadow">
+          📦 دانلود فایل نهایی صدادار برای شاد (HTML)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- پیام شناور کوتاه (جایگزین alert) -->
+  <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-[95] hidden px-5 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm shadow-xl border-2 text-center max-w-[90vw]"></div>
+
+  <!-- ================= منطق جاوااسکریپت ================= -->
+  <script>
+    /*************************************************************************
+     * ۱. داده‌های استاندارد فارسی اول ابتدایی + ترجمه کوردی سۆرانی
+     *************************************************************************/
+    const PAGE_TITLES = [
+      'خوش‌آمدگویی و زبان',
+      'راز رنگ‌ها',
+      'انتخاب نشانه‌های درس',
+      'داستان ۱: مسابقه «آ»',
+      'داستان ۲: دست‌های «بْ»',
+      'داستان ۳: «با» و «آب»',
+      'نمایش خودکار جدول',
+      'جدول سیاه + قرمز (با)',
+      'جدول قرمز + سیاه (آب)',
+      'بازی پیدا کن!',
+      'میز کلمه‌سازی با کارت‌ها',
+      'کاربرگ نگارش و کارنامه'
+    ];
+
+    const RED_VOWELS = [
+      { id: 0, code: 'a',  label: 'آ ا',         initial: 'آ',  nonInit: 'ا',  suffix: 'ا',      speech: 'آآآ' },
+      { id: 1, code: 'ae', label: 'اَ ـَ',       initial: 'اَ', nonInit: 'ـَ', suffix: '\u064E', speech: 'اَ' },
+      { id: 2, code: 'oo', label: 'او و',        initial: 'او', nonInit: 'و',  suffix: 'و',      speech: 'او' },
+      { id: 3, code: 'ee', label: 'ایـ یـ ی ای', initial: 'ای', nonInit: 'ی',  suffix: 'ی',      speech: 'ای' },
+      { id: 4, code: 'eh', label: 'اِ ـِ ـه ه',  initial: 'اِ', nonInit: 'ـِ', suffix: '\u0650', speech: 'اِ' },
+      { id: 5, code: 'oh', label: 'اُ ـُ',       initial: 'اُ', nonInit: 'ـُ', suffix: '\u064F', speech: 'اُ' }
+    ];
+
+    const BLACK_CONSONANTS = [
+      { id: 0,  code: 'b',  char: 'ب', nonFinal: 'بـ', final: 'ب', display: 'بـ ب',        pure: 'بْ' },
+      { id: 1,  code: 'd',  char: 'د', nonFinal: 'د',  final: 'د', display: 'د',           pure: 'دْ' },
+      { id: 2,  code: 'm',  char: 'م', nonFinal: 'مـ', final: 'م', display: 'مـ م',        pure: 'مْ' },
+      { id: 3,  code: 's',  char: 'س', nonFinal: 'سـ', final: 'س', display: 'سـ س',        pure: 'سْ' },
+      { id: 4,  code: 't',  char: 'ت', nonFinal: 'تـ', final: 'ت', display: 'تـ ت',        pure: 'تْ' },
+      { id: 5,  code: 'r',  char: 'ر', nonFinal: 'ر',  final: 'ر', display: 'ر',           pure: 'رْ' },
+      { id: 6,  code: 'n',  char: 'ن', nonFinal: 'نـ', final: 'ن', display: 'نـ ن',        pure: 'نْ' },
+      { id: 7,  code: 'z',  char: 'ز', nonFinal: 'ز',  final: 'ز', display: 'ز',           pure: 'زْ' },
+      { id: 8,  code: 'sh', char: 'ش', nonFinal: 'شـ', final: 'ش', display: 'شـ ش',        pure: 'شْ' },
+      { id: 9,  code: 'y',  char: 'ی', nonFinal: 'یـ', final: 'ی', display: 'یـ ی',        pure: 'یْ' },
+      { id: 10, code: 'k',  char: 'ک', nonFinal: 'کـ', final: 'ک', display: 'کـ ک',        pure: 'کْ' },
+      { id: 11, code: 'v',  char: 'و', nonFinal: 'و',  final: 'و', display: 'و',           pure: 'وْ' },
+      { id: 12, code: 'p',  char: 'پ', nonFinal: 'پـ', final: 'پ', display: 'پـ پ',        pure: 'پْ' },
+      { id: 13, code: 'g',  char: 'گ', nonFinal: 'گـ', final: 'گ', display: 'گـ گ',        pure: 'گْ' },
+      { id: 14, code: 'f',  char: 'ف', nonFinal: 'فـ', final: 'ف', display: 'فـ ف',        pure: 'فْ' },
+      { id: 15, code: 'kh', char: 'خ', nonFinal: 'خـ', final: 'خ', display: 'خـ خ',        pure: 'خْ' },
+      { id: 16, code: 'q',  char: 'ق', nonFinal: 'قـ', final: 'ق', display: 'قـ ق',        pure: 'قْ' },
+      { id: 17, code: 'l',  char: 'ل', nonFinal: 'لـ', final: 'ل', display: 'لـ ل',        pure: 'لْ' },
+      { id: 18, code: 'j',  char: 'ج', nonFinal: 'جـ', final: 'ج', display: 'جـ ج',        pure: 'جْ' },
+      { id: 19, code: 'h',  char: 'ه', nonFinal: 'هـ', final: 'ه', display: 'هـ ـهـ ـه ه', pure: 'هْ', isHe: true },
+      { id: 20, code: 'zh', char: 'ژ', nonFinal: 'ژ',  final: 'ژ', display: 'ژ',           pure: 'ژْ' },
+      { id: 21, code: 'ch', char: 'چ', nonFinal: 'چـ', final: 'چ', display: 'چـ چ',        pure: 'چْ' },
+      { id: 22, code: 'sd', char: 'ص', nonFinal: 'صـ', final: 'ص', display: 'صـ ص',        pure: 'صْ' },
+      { id: 23, code: 'zl', char: 'ذ', nonFinal: 'ذ',  final: 'ذ', display: 'ذ',           pure: 'ذْ' },
+      { id: 24, code: 'ey', char: 'ع', nonFinal: 'عـ', final: 'ع', display: 'عـ ـعـ ـع ع', pure: 'عْ' },
+      { id: 25, code: 'se', char: 'ث', nonFinal: 'ثـ', final: 'ث', display: 'ثـ ث',        pure: 'ثْ' },
+      { id: 26, code: 'he', char: 'ح', nonFinal: 'حـ', final: 'ح', display: 'حـ ح',        pure: 'حْ' },
+      { id: 27, code: 'zd', char: 'ض', nonFinal: 'ضـ', final: 'ض', display: 'ضـ ض',        pure: 'ضْ' },
+      { id: 28, code: 'ta', char: 'ط', nonFinal: 'ط',  final: 'ط', display: 'ط',           pure: 'طْ' },
+      { id: 29, code: 'gh', char: 'غ', nonFinal: 'غـ', final: 'غ', display: 'غـ ـغـ ـغ غ', pure: 'غْ' },
+      { id: 30, code: 'za', char: 'ظ', nonFinal: 'ظ',  final: 'ظ', display: 'ظ',           pure: 'ظْ' }
+    ];
+
+    const WORD_BANK = [
+      { key: 'word_ab',    word: 'آب',    emoji: '💧', ku: 'ئاو',   parts: ['آ', 'ب'],      reqB: [0],       reqR: [0] },
+      { key: 'word_baba',  word: 'بابا',  emoji: '👨', ku: 'باوک',  parts: ['با', 'با'],    reqB: [0],       reqR: [0] },
+      { key: 'word_bad',   word: 'باد',   emoji: '💨', ku: 'با',    parts: ['با', 'د'],     reqB: [0, 1],    reqR: [0] },
+      { key: 'word_dad',   word: 'داد',   emoji: '🗣️', ku: 'دای',   parts: ['دا', 'د'],     reqB: [1],       reqR: [0] },
+      { key: 'word_badam', word: 'بادام', emoji: '🌰', ku: 'بایەم', parts: ['با', 'دا', 'م'], reqB: [0, 1, 2], reqR: [0] },
+      { key: 'word_sabad', word: 'سبد',   emoji: '🧺', ku: 'سەبەتە', parts: ['سَ', 'بَ', 'د'], reqB: [0, 1, 3], reqR: [1] },
+      { key: 'word_sib',   word: 'سیب',   emoji: '🍎', ku: 'سێو',   parts: ['سی', 'ب'],     reqB: [0, 3],    reqR: [3] },
+      { key: 'word_nan',   word: 'نان',   emoji: '🍞', ku: 'نان',   parts: ['نا', 'ن'],     reqB: [6],       reqR: [0] },
+      { key: 'word_an',    word: 'آن',    emoji: '👈', ku: 'ئەو',   parts: ['آ', 'ن'],      reqB: [6],       reqR: [0] },
+      { key: 'word_in',    word: 'این',   emoji: '👇', ku: 'ئەمە',  parts: ['ای', 'ن'],     reqB: [6],       reqR: [3] }
+    ];
+
+    const MEANINGFUL_VC = {
+      'آب': { emoji: '💧', ku: 'ئاو' },
+      'آن': { emoji: '👈', ku: 'ئەو' },
+      'این': { emoji: '👇', ku: 'ئەمە' },
+      'اَز': { emoji: '➡️', ku: 'لە' },
+      'آش': { emoji: '🍲', ku: 'ئاش' },
+      'آس': { emoji: '⭐', ku: 'ئاس' },
+      'آه': { emoji: '😮‍💨', ku: 'ئاهـ' }
+    };
+
+    function makeCombo(bIdx, rIdx, dir = 'cv') {
+      const b = BLACK_CONSONANTS[bIdx], r = RED_VOWELS[rIdx];
+      if (dir === 'vc') {
+        if (rIdx === 3) return 'ای' + b.final;
+        return r.initial + b.final;
+      }
+      if (b.isHe && (rIdx === 1 || rIdx === 4 || rIdx === 5)) return 'هـ' + r.suffix;
+      return b.char + r.suffix;
+    }
+
+    function getComboKey(bIdx, rIdx, dir = 'cv') {
+      const b = BLACK_CONSONANTS[bIdx], r = RED_VOWELS[rIdx];
+      return dir === 'vc' ? `comb_${r.code}${b.code}` : `comb_${b.code}${r.code}`;
+    }
+
+    /*************************************************************************
+     * ۲. سه داستان کامل (۱۹ صحنه برای صفحات ۴، ۵ و ۶)
+     *************************************************************************/
+    const STORIES = [
+      {
+        title: 'داستان ۱: مسابقه دو برادرِ «آ»',
+        scenes: [
+          { key: 'story_a_1', fa: 'در شهر قشنگ نشانه‌ها، دو برادر دوقلو به نام «ا» و «ا» زندگی می‌کردند که هر دو صدای بلند «آآآ» داشتند.', ku: 'لە شاری پیتەکان دوو برای دووانە دەژیان: «ا» و «ا» کە هەردووکیان دەنگی «آآآ»یان هەبوو.', visual: () => `<div class="flex items-center justify-center gap-8"><span class="text-7xl font-black text-red-600 bg-white px-6 py-2 rounded-3xl border-4 border-red-300 shadow anim-float">ا</span><span class="text-4xl">🏡</span><span class="text-7xl font-black text-red-600 bg-white px-6 py-2 rounded-3xl border-4 border-red-300 shadow anim-float">ا</span></div>` },
+          { key: 'story_a_2', fa: 'یک روز مسابقه دویدن گذاشتند! هر کس اول می‌شد یک کلاه زیبای قهرمانی جایزه می‌گرفت.', ku: 'ڕۆژێک پێشبڕکێی ڕاکردنیان کرد! هەرکەس یەکەم بوایە کڵاوێکی جوانی خەڵات وەردەگرت.', visual: () => `<div class="flex flex-col items-center gap-2"><span class="text-3xl">📢 🏆</span><div class="text-5xl font-black text-amber-500 bg-amber-50 px-5 py-1 rounded-2xl border-2 border-amber-300">~</div></div>` },
+          { key: 'story_a_3', fa: 'سوت زده شد! یک، دو، سه... بدو! برادر اول تندتر دوید و جلو افتاد!', ku: 'فیکە لێدرا! یەک، دوو، سێ... ڕابکەن! برا یەکەمەکە زۆر خێراتر ڕایکرد!', visual: () => `<div class="w-full max-w-xs mx-auto bg-amber-100 rounded-2xl p-3 space-y-2 text-right overflow-hidden"><div class="anim-run-win text-4xl font-black text-red-600">🏃‍♂️ ا</div><div class="anim-run-sec text-4xl font-black text-red-400">🏃 ا</div></div>` },
+          { key: 'story_a_4', fa: 'برادر اول قهرمان شد و کلاه جایزه روی سرش نشست! اسمش شد «آ اول»!', ku: 'برا یەکەمەکە بووە پاڵەوان و کڵاوەکە لەسەر سەری دانیشت! ناوی بوو بە «آ اول»!', visual: () => `<div class="inline-flex flex-col items-center bg-white px-8 py-2 rounded-3xl border-4 border-red-400 shadow-lg"><span class="anim-hat text-5xl font-black text-amber-500 -mb-4">~</span><span class="text-7xl font-black text-red-600">ا</span></div>` },
+          { key: 'story_a_5', fa: '«آ اول» همیشه فقط اول کلمه‌ها می‌ایستد، مثل «آب» (ئاو) و «آلو» (هەڵوژە)!', ku: '«آ اول» هەمیشە لە سەرەتای وشە دەوەستێت، وەک «آب» (ئاو) و «آلو» (هەڵوژە)!', visual: () => `<div class="flex justify-center gap-4"><div class="bg-sky-50 border-2 border-sky-300 p-3 rounded-2xl"><div class="text-4xl">💧</div><div class="text-2xl font-black"><span class="text-red-600">آ</span>ب</div><div class="text-xs font-bold text-emerald-700">ئاو</div></div><div class="bg-purple-50 border-2 border-purple-300 p-3 rounded-2xl"><div class="text-4xl">🍑</div><div class="text-2xl font-black"><span class="text-red-600">آ</span>لو</div><div class="text-xs font-bold text-emerald-700">هەڵوژە</div></div></div>` },
+          { key: 'story_a_6', fa: 'برادر دوم شد «ا غیراول»؛ او بی‌کلاه است و وسط یا آخر کلمه می‌آید، مثل «بابا» (باوک)!', ku: 'برا دووەمەکە بوو بە «ا غیر اول»؛ لە ناوەڕاست یان کۆتایی وشە دێت، وەک «بابا» (باوک)!', visual: () => `<div class="inline-block bg-blue-50 border-2 border-blue-300 p-4 rounded-2xl"><div class="text-4xl">👨</div><div class="text-3xl font-black">ب<span class="text-red-600">ا</span>ب<span class="text-red-600">ا</span></div><div class="text-xs font-bold text-emerald-700">باوک</div></div>` },
+          { key: 'story_a_7', fa: 'آفرین! حالا روی «آ اول» (باکلاه) بزن و ستاره بگیر!', ku: 'ئافەرین! ئێستا دەست بنێ بە «آ اول»دا و ئەستێرە وەربگرە!', visual: () => `<div class="flex justify-center gap-5"><button onclick="storyMiniQuiz(true, this)" class="btn-3d bg-white border-red-400 text-red-600 text-6xl font-black px-7 py-2 rounded-3xl shadow">آ</button><button onclick="storyMiniQuiz(false, this)" class="btn-3d bg-white border-red-200 text-red-400 text-6xl font-black px-7 py-2 rounded-3xl shadow">ا</button></div>` }
+        ]
+      },
+      {
+        title: 'داستان ۲: راز دست‌های «بْ»',
+        scenes: [
+          { key: 'story_b_1', fa: 'حالا با نشانه سیاه «بـ ب» آشنا شویم! صدای خالی و ساکنش این است: «بْ... بْ... بْ...»!', ku: 'ئێستا پیتی ڕەشی «بـ ب» دەناسین! دەنگی کورت و بێ‌جووڵەکەی ئەمەیە: «بْ... بْ...»!', visual: () => `<div class="inline-block bg-white border-4 border-slate-800 px-8 py-3 rounded-3xl shadow"><div class="text-6xl font-black text-slate-900">بـ ب</div><div class="text-xs font-black text-amber-700 mt-1">صدای ساکن: بْ ... بْ</div></div>` },
+          { key: 'story_b_2', fa: '«بـ غیرآخر» فقط یک شاخه دارد و دستش را دراز کرده تا دست دوستانش را بگیرد!', ku: '«بـ غیر آخر» تەنها یەک لقی هەیە و دەستی درێژ کردووە بۆ هاوڕێیەتی!', visual: () => `<div class="inline-block bg-emerald-50 border-4 border-emerald-400 px-9 py-3 rounded-3xl shadow anim-float"><span class="text-7xl font-black text-slate-900 baseline-text">بـ</span></div>` },
+          { key: 'story_b_3', fa: 'اما «ب آخر» دو شاخه دارد و دستش بسته است؛ او همیشه آخر کلمه می‌نشیند، مثل آخرِ «آب»!', ku: 'بەڵام «ب آخر» دوو لقی هەیە و هەمیشە لە کۆتایی وشە دادەنیشێت، وەک «آب»!', visual: () => `<div class="inline-block bg-sky-50 border-4 border-sky-400 px-9 py-3 rounded-3xl shadow anim-float"><span class="text-7xl font-black text-slate-900 baseline-text">ب</span></div>` },
+          { key: 'story_b_4', fa: 'ببین هر دو کنار هم: «بـ غیرآخر» دست‌دار است، اما «ب آخر» دو شاخه دارد!', ku: 'هەردووکیان لە تەنیشت یەک: «بـ» دەستدارە، بەڵام «ب» دوو لقی هەیە!', visual: () => `<div class="flex justify-center gap-6"><div class="bg-white border-2 border-emerald-400 p-3 rounded-2xl"><div class="text-6xl font-black">بـ</div><div class="text-xs font-bold text-emerald-700">غیرآخر</div></div><div class="bg-white border-2 border-blue-400 p-3 rounded-2xl"><div class="text-6xl font-black">ب</div><div class="text-xs font-bold text-blue-700">آخر</div></div></div>` },
+          { key: 'story_b_5', fa: 'در «بابا» دو تا «بـ غیرآخر» آمده و در «آب» یک «ب آخر» نشسته است!', ku: 'لە «بابا»دا دوو «بـ» هەیە و لە «آب»دا «ب آخر» هاتووە!', visual: () => `<div class="flex justify-center gap-4 text-3xl font-black"><span class="bg-white border-2 border-blue-200 px-4 py-2 rounded-2xl">👨 بابا</span><span class="bg-white border-2 border-sky-200 px-4 py-2 rounded-2xl">💧 آب</span></div>` },
+          { key: 'story_b_6', fa: 'حالا روی «بـ غیرآخر» (یک شاخه و دست‌دار) بزن و ستاره بگیر!', ku: 'ئێستا دەست بنێ بە «بـ غیر آخر»دا و ئەستێرە وەربگرە!', visual: () => `<div class="flex justify-center gap-5"><button onclick="storyMiniQuiz(true, this)" class="btn-3d bg-white border-slate-800 text-slate-900 text-6xl font-black px-7 py-2 rounded-3xl shadow">بـ</button><button onclick="storyMiniQuiz(false, this)" class="btn-3d bg-white border-slate-300 text-slate-700 text-6xl font-black px-7 py-2 rounded-3xl shadow">ب</button></div>` }
+        ]
+      },
+      {
+        title: 'داستان ۳: جشن دوستی «با» و «آب»',
+        scenes: [
+          { key: 'story_mix_1', fa: '«بـ غیرآخر» تنها بود و فقط صدای ساکن «بْ... بْ...» داشت. او دنبال یک دوست قرمز می‌گشت!', ku: '«بـ» بە تەنیا بوو و تەنها دەنگی کورتی «بْ...»ی هەبوو. بەدوای هاوڕێیەکی سووردا دەگەڕا!', visual: () => `<div class="text-7xl font-black text-slate-900 bg-white inline-block px-8 py-3 rounded-3xl border-4 border-slate-400 anim-float">بـ</div>` },
+          { key: 'story_mix_2', fa: 'مراقب باش! «ب آخر» و «آ اول» نمی‌توانند دست هم را بگیرند (❌)! اما «بـ غیرآخر» و «ا غیراول» خیلی راحت دوست می‌شوند (✅)!', ku: 'ئاگاداربە! «ب + آ ❌» هەڵەیە! بەڵام «بـ + ا ✅» ڕاستە و دەبنە «با»!', visual: () => `<div class="grid grid-cols-2 gap-3 max-w-sm mx-auto"><div class="bg-rose-50 border-2 border-rose-300 p-3 rounded-2xl"><div class="text-lg font-black text-rose-600">❌ اشتباه</div><div class="text-4xl font-black anim-reject">ب + آ</div></div><div class="bg-emerald-50 border-2 border-emerald-400 p-3 rounded-2xl"><div class="text-lg font-black text-emerald-600">✅ درست</div><div class="text-4xl font-black">بـ + ا</div></div></div>` },
+          { key: 'story_mix_3', fa: '«بـ» و «ا» به هم نزدیک می‌شوند: «بْ... آ...» و یک‌دفعه به رنگ آبی می‌شوند: «با»!', ku: '«بـ» و «ا» نزیک دەبنەوە و پێکەوە بە ڕەنگی شین دەبنە: «با»!', visual: () => `<div class="flex items-center justify-center gap-3 text-5xl font-black"><span class="text-slate-900">بـ</span><span>+</span><span class="text-red-600">ا</span><span>=</span><span class="text-blue-700 bg-blue-50 px-5 py-1 rounded-2xl border-3 border-blue-400 anim-pop baseline-text">با</span></div>` },
+          { key: 'story_mix_4', fa: 'حالا اگر «آ اول» جلو باشد و «ب آخر» کنارش بیاید چه می‌شود؟ «آ + ب ⟶ آب 💧» (ئاو)!', ku: 'ئێستا ئەگەر «آ اول» لە پێش بێت و «ب آخر» لە دواوەی بێت دەبێتە: «آب 💧» (ئاو)!', visual: () => `<div class="flex flex-col items-center gap-2"><div class="flex items-center gap-3 text-5xl font-black"><span class="text-red-600">آ</span><span>+</span><span class="text-slate-900">ب</span><span>=</span><span class="text-blue-700 bg-sky-50 px-5 py-1 rounded-2xl border-3 border-sky-400 anim-pop baseline-text">آب</span></div><span class="text-sm font-black text-emerald-700">💧 به کوردی: ئاو</span></div>` },
+          { key: 'story_mix_5', fa: 'اگر دو تا کارت آبی «با» را کنار هم بگذاریم چه می‌شود؟ «با + با ⟶ بابا 👨» (باوک)!', ku: 'ئەگەر دوو کارتی شینی «با» بخەینە تەنیشت یەک دەبێتە: «بابا 👨» (باوک)!', visual: () => `<div class="flex items-center justify-center gap-2 text-4xl font-black"><span class="text-blue-700 bg-blue-50 px-3 py-1 rounded-xl">با</span><span>+</span><span class="text-blue-700 bg-blue-50 px-3 py-1 rounded-xl">با</span><span>=</span><span class="text-blue-800 bg-amber-100 px-4 py-1 rounded-2xl border-2 border-amber-400 anim-pop">بابا 👨</span></div>` },
+          { key: 'story_mix_6', fa: 'آفرین! حالا آماده‌ایم که با پوینتر فلزی روی جدول ترکیبات تمرین کنیم!', ku: 'ئافەرین! ئێستا ئامادەین بە نیشاندەرە کانزاییەکە لەسەر خشتەکە ڕاهێنان بکەین!', visual: () => `<div class="text-6xl anim-pop">🎉⭐🪄</div>` }
+        ]
+      }
+    ];
+
+    /*************************************************************************
+     * ۳. وضعیت سراسری برنامه (State)
+     *************************************************************************/
+    const STATE = {
+      page: 1,
+      lang: 'both',           // both | fa | ku
+      chimesEnabled: true,
+      stars: 0,
+      studentName: '',
+      activeReds: [0],        // پیش‌فرض: فقط آ ا
+      activeBlacks: [0],      // پیش‌فرض: فقط بـ ب
+      showAllConsonants: false,
+
+      storyScenes: [0, 0, 0], // ایندکس صحنه فعلی هر ۳ داستان
+      storyFullscreen: false,
+
+      // پوینتر و انتخاب جدول
+      p7DemoRunning: false,
+      p8Pick: null,
+      p8Active: { bIdx: 0, rIdx: 0 },
+      p9Pick: null,
+      p9Active: { bIdx: 0, rIdx: 0 },
+
+      // صفحه ۱۰ (بازی پیدا کن)
+      p10Mode: 'rand',
+      p10SeqIdx: 0,
+      p10Target: null,
+
+      // صفحه ۱۱ (کارت‌ها)
+      p11Mode: 'quiz',
+      p11Word: null,
+      p11Slots: [],
+      p11Pool: [],
+      p11FreeCards: [],
+
+      // صفحه ۱۲ (کاربرگ)
+      p12Filled: {},
+      p12SelectedCard: null,
+
+      // استودیو صدا
+      studioTab: 'stories'
+    };
+
+    /*************************************************************************
+     * ۴. موتور صوتی + ذخیره‌سازی (localStorage + IndexedDB Fallback)
+     *************************************************************************/
+    const IDB_NAME = 'YarWizardAudioDB_v1', IDB_STORE = 'mp3s';
+    function openIDB() {
+      return new Promise(res => {
+        if (!window.indexedDB) return res(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+          if (!e.target.result.objectStoreNames.contains(IDB_STORE)) e.target.result.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = e => res(e.target.result);
+        req.onerror = () => res(null);
+      });
+    }
+
+    async function loadAllSavedAudio() {
+      // ۱. بررسی localStorage
+      try {
+        const ls = JSON.parse(localStorage.getItem('yarWizardMp3LS') || '{}');
+        Object.keys(ls).forEach(k => { if (!window.EMBEDDED_AUDIO[k]) window.EMBEDDED_AUDIO[k] = ls[k]; });
+      } catch (e) {}
+      // ۲. بررسی IndexedDB (برای فایل‌های حجیم‌تر)
+      try {
+        const db = await openIDB();
+        if (!db) return;
+        const tx = db.transaction(IDB_STORE, 'readonly'), st = tx.objectStore(IDB_STORE);
+        const kReq = st.getAllKeys(), vReq = st.getAll();
+        await new Promise(r => { tx.oncomplete = r; tx.onerror = r; });
+        (kReq.result || []).forEach((k, i) => { if (!window.EMBEDDED_AUDIO[k]) window.EMBEDDED_AUDIO[k] = vReq.result[i]; });
+      } catch (e) {}
+    }
+
+    async function persistAudioClip(key, dataUrl) {
+      window.EMBEDDED_AUDIO[key] = dataUrl;
+      // تلاش برای ذخیره در localStorage؛ در صورت پر شدن ۵ مگابایت، ذخیره خودکار در IndexedDB
+      try {
+        const ls = JSON.parse(localStorage.getItem('yarWizardMp3LS') || '{}');
+        ls[key] = dataUrl;
+        localStorage.setItem('yarWizardMp3LS', JSON.stringify(ls));
+      } catch (e) {
+        // Fallback به IndexedDB
+      }
+      try {
+        const db = await openIDB();
+        if (db) db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(dataUrl, key);
+      } catch (e) {}
+    }
+
+    async function removeAudioClip(key) {
+      delete window.EMBEDDED_AUDIO[key];
+      try {
+        const ls = JSON.parse(localStorage.getItem('yarWizardMp3LS') || '{}');
+        delete ls[key];
+        localStorage.setItem('yarWizardMp3LS', JSON.stringify(ls));
+      } catch (e) {}
+      try {
+        const db = await openIDB();
+        if (db) db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).delete(key);
+      } catch (e) {}
+    }
+
+    // افکت‌های صوتی ملایم (Web Audio API)
+    let audioCtx = null;
+    function getAudioCtx() {
+      try {
+        if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+      return audioCtx;
+    }
+    function playTone(freq, dur = 0.08, type = 'sine', vol = 0.09, delay = 0) {
+      if (!STATE.chimesEnabled) return;
+      const ctx = getAudioCtx(); if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        g.gain.setValueAtTime(vol, ctx.currentTime + delay);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + dur);
+      } catch (e) {}
+    }
+    function playTapChime() { playTone(720, 0.06, 'triangle', 0.08); }
+    function playCorrectChime() { playTone(523, 0.1, 'triangle', 0.12, 0); playTone(659, 0.1, 'triangle', 0.12, 0.08); playTone(784, 0.18, 'triangle', 0.14, 0.16); }
+    function playWinChime() { [523, 659, 784, 1046].forEach((n, i) => playTone(n, 0.18, 'triangle', 0.14, i * 0.09)); }
+    function playWrongChime() { playTone(230, 0.12, 'sawtooth', 0.06, 0); playTone(185, 0.16, 'sawtooth', 0.06, 0.1); }
+
+    /*************************************************************************
+     * ۵. موتور همگام‌سازی پوینتر فلزی با صدا (Audio-Synced Pointer Choreography Engine)
+     *    - Case 1: فایل‌های جداگانه نشانه ۱ + نشانه ۲ + ترکیب موجود باشد
+     *    - Case 2: فقط تک‌فایل MP3 ترکیب موجود باشد (همگام با timeupdate و اسلایدر درصدها)
+     *    - Case 3: هنوز MP3 بارگذاری نشده باشد (زمان‌بندی خودکار 750ms -> 750ms -> 1000ms)
+     *************************************************************************/
+    let pointerRunId = 0;
+    let activeAudioObj = null;
+
+    function cancelPointerChoreography() {
+      pointerRunId++;
+      if (activeAudioObj) {
+        try { activeAudioObj.pause(); activeAudioObj.currentTime = 0; } catch (e) {}
+        activeAudioObj = null;
+      }
+      clearAllTableHighlights();
+    }
+
+    function clearAllTableHighlights() {
+      document.querySelectorAll('.ptr-header-active, .ptr-row-beam, .ptr-col-beam, .ptr-cell-active')
+        .forEach(el => el.classList.remove('ptr-header-active', 'ptr-row-beam', 'ptr-col-beam', 'ptr-cell-active'));
+    }
+
+    function moveMetalPointerTo(el) {
+      const ptr = document.getElementById('globalMetalPointer');
+      if (!ptr || !el) return;
+      const rect = el.getBoundingClientRect();
+      const x = rect.left + rect.width * 0.5;
+      const y = rect.top + rect.height * 0.55;
+      ptr.style.left = `${x}px`;
+      ptr.style.top = `${y}px`;
+      ptr.classList.add('ptr-show');
+      ptr.classList.remove('ptr-tap');
+      void ptr.offsetWidth;
+      ptr.classList.add('ptr-tap');
+      setTimeout(() => ptr.classList.remove('ptr-tap'), 200);
+      playTapChime();
+    }
+
+    function hideMetalPointer() {
+      document.getElementById('globalMetalPointer')?.classList.remove('ptr-show');
+    }
+
+    function waitMs(ms, runId) {
+      return new Promise(resolve => {
+        setTimeout(() => resolve(runId === pointerRunId), ms);
+      });
+    }
+
+    function playAudioAsync(dataUrl, runId) {
+      return new Promise(resolve => {
+        if (!dataUrl || runId !== pointerRunId) return resolve(false);
+        const a = new Audio(dataUrl);
+        activeAudioObj = a;
+        const finish = () => { if (activeAudioObj === a) activeAudioObj = null; resolve(runId === pointerRunId); };
+        a.onended = finish;
+        a.onerror = finish;
+        a.play().catch(finish);
+      });
+    }
+
+    /**
+     * اجرای توالی همگام پوینتر فلزی با صدا برای یک ترکیب روی جدول
+     */
+    async function runSyncedPointerCombo({ h1El, h2El, cellEl, key1, key2, comboKey, onResult }) {
+      cancelPointerChoreography();
+      const runId = pointerRunId;
+
+      const audio1 = window.EMBEDDED_AUDIO[key1];
+      const audio2 = window.EMBEDDED_AUDIO[key2];
+      const audioCombo = window.EMBEDDED_AUDIO[comboKey];
+
+      const step1 = () => {
+        clearAllTableHighlights();
+        h1El?.classList.add('ptr-header-active');
+        moveMetalPointerTo(h1El);
+      };
+      const step2 = () => {
+        h2El?.classList.add('ptr-header-active');
+        moveMetalPointerTo(h2El);
+      };
+      const step3 = () => {
+        cellEl?.classList.add('ptr-cell-active');
+        moveMetalPointerTo(cellEl);
+        if (onResult) onResult();
+      };
+
+      // --- Case 1: فایل جداگانه هر دو نشانه + فایل ترکیب موجود است ---
+      if (audio1 && audio2 && audioCombo) {
+        step1();
+        if (!(await playAudioAsync(audio1, runId))) return;
+        step2();
+        if (!(await playAudioAsync(audio2, runId))) return;
+        step3();
+        await playAudioAsync(audioCombo, runId);
+        return;
+      }
+
+      // --- Case 2: فقط تک‌فایل MP3 ترکیب موجود است (همگام‌سازی زنده با timeupdate) ---
+      if (audioCombo) {
+        const splits = window.POINTER_SPLIT_POINTS || { p1: 35, p2: 70 };
+        const t1 = (splits.p1 || 35) / 100;
+        const t2 = (splits.p2 || 70) / 100;
+        let phase = 0;
+
+        await new Promise(resolve => {
+          const a = new Audio(audioCombo);
+          activeAudioObj = a;
+          step1(); phase = 1;
+
+          a.ontimeupdate = () => {
+            if (runId !== pointerRunId || !a.duration) return;
+            const ratio = a.currentTime / a.duration;
+            if (phase === 1 && ratio >= t1) {
+              phase = 2; step2();
+            } else if (phase === 2 && ratio >= t2) {
+              phase = 3; step3();
+            }
+          };
+          const done = () => {
+            if (runId === pointerRunId && phase < 3) step3();
+            if (activeAudioObj === a) activeAudioObj = null;
+            resolve();
+          };
+          a.onended = done;
+          a.onerror = done;
+          a.play().catch(done);
+        });
+        return;
+      }
+
+      // --- Case 3: بدون فایل MP3 (تایمینگ روان 750ms -> 750ms -> 1000ms) ---
+      step1();
+      if (!(await waitMs(750, runId))) return;
+      step2();
+      if (!(await waitMs(750, runId))) return;
+      step3();
+      playCorrectChime();
+      await waitMs(1000, runId);
+    }
+
+    // پخش ساده یک کلیپ MP3 (برای داستان‌ها و کلمات)
+    function playSimpleAudio(key, btnEl = null) {
+      cancelPointerChoreography();
+      const dataUrl = window.EMBEDDED_AUDIO[key];
+      if (!dataUrl) {
+        playTapChime();
+        if (!window.HIDE_STUDIO_FOR_STUDENTS) {
+          showToast(`صدای «${key}» هنوز اضافه نشده؛ از منوی ☰ > استودیو صدا اضافه کنید.`, 'info');
+        }
+        return;
+      }
+      if (btnEl) btnEl.classList.add('speaking-wave');
+      const a = new Audio(dataUrl);
+      activeAudioObj = a;
+      const done = () => { if (btnEl) btnEl.classList.remove('speaking-wave'); if (activeAudioObj === a) activeAudioObj = null; };
+      a.onended = done; a.onerror = done;
+      a.play().catch(done);
+    }
+
+    /*************************************************************************
+     * ۶. ناوبری ۱۲ صفحه‌ای و منوی کشویی (Drawer)
+     *************************************************************************/
+    function goToPage(num) {
+      if (num < 1 || num > 12) return;
+      cancelPointerChoreography();
+      hideMetalPointer();
+      STATE.p7DemoRunning = false;
+      STATE.page = num;
+
+      document.querySelectorAll('.wizard-page').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`page-${num}`)?.classList.remove('hidden');
+
+      // به‌روزرسانی نوار بالا
+      document.getElementById('topPageNumber').textContent = `صفحه ${num} از ۱۲`;
+      document.getElementById('topPageTitle').textContent = PAGE_TITLES[num - 1];
+      document.getElementById('topProgressBar').style.width = `${(num / 12) * 100}%`;
+
+      // دکمه‌های قبلی/بعدی
+      document.getElementById('prevPageBtn').disabled = num === 1;
+      document.getElementById('prevPageBtn').classList.toggle('opacity-40', num === 1);
+      document.getElementById('nextPageBtn').disabled = num === 12;
+      document.getElementById('nextPageBtn').classList.toggle('opacity-40', num === 12);
+
+      // رندر اختصاصی صفحه مقصد
+      if (num === 3) renderPage3Letters();
+      if (num === 4) renderStoryPage(0);
+      if (num === 5) renderStoryPage(1);
+      if (num === 6) renderStoryPage(2);
+      if (num === 7) renderPage7Table();
+      if (num === 8) renderPage8Table();
+      if (num === 9) renderPage9Table();
+      if (num === 10) nextFindTarget();
+      if (num === 11) renderPage11();
+      if (num === 12) initPage12Workbook();
+
+      renderDrawerPageList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextPage() { playTapChime(); if (STATE.page < 12) goToPage(STATE.page + 1); }
+    function prevPage() { playTapChime(); if (STATE.page > 1) goToPage(STATE.page - 1); }
+
+    function openDrawer() {
+      renderDrawerPageList();
+      document.getElementById('drawerBackdrop').classList.remove('hidden');
+      document.getElementById('sideDrawer').classList.remove('translate-x-full');
+    }
+    function closeDrawer() {
+      document.getElementById('drawerBackdrop').classList.add('hidden');
+      document.getElementById('sideDrawer').classList.add('translate-x-full');
+    }
+
+    function renderDrawerPageList() {
+      const box = document.getElementById('drawerPageList');
+      if (!box) return;
+      box.innerHTML = '';
+      PAGE_TITLES.forEach((title, idx) => {
+        const p = idx + 1;
+        const btn = document.createElement('button');
+        btn.className = `w-full text-right px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 ${
+          STATE.page === p ? 'bg-blue-100 text-blue-800' : 'hover:bg-slate-100 text-slate-700'
+        }`;
+        btn.innerHTML = `<span class="w-5 h-5 rounded-full bg-white border text-[10px] flex items-center justify-center shrink-0">${p}</span><span class="truncate">${title}</span>`;
+        btn.onclick = () => { closeDrawer(); goToPage(p); };
+        box.appendChild(btn);
+      });
+    }
+
+    function setLangMode(mode) {
+      STATE.lang = mode;
+      document.body.setAttribute('data-lang', mode);
+      ['both', 'fa', 'ku'].forEach(m => {
+        const b1 = document.getElementById(`p1Lang-${m}`);
+        if (b1) b1.className = m === mode
+          ? 'btn-3d p-4 rounded-2xl border-2 border-blue-500 bg-blue-50 text-blue-900 font-black text-base shadow-sm'
+          : 'btn-3d p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-black text-base';
+        const bd = document.getElementById(`drwLang-${m}`);
+        if (bd) bd.className = m === mode
+          ? 'py-1.5 rounded-xl text-[11px] font-black bg-white text-blue-700 shadow-sm'
+          : 'py-1.5 rounded-xl text-[11px] font-bold text-slate-600';
+      });
+      saveUserProgress();
+    }
+
+    function toggleChimes() {
+      STATE.chimesEnabled = !STATE.chimesEnabled;
+      document.getElementById('drawerChimeStatus').textContent = STATE.chimesEnabled ? 'روشن' : 'خاموش';
+    }
+
+    /*************************************************************************
+     * ۷. صفحه ۳: انتخاب نشانه‌های خوانده‌شده
+     *************************************************************************/
+    function applyLetterPreset(preset) {
+      playTapChime();
+      if (preset === 'lesson1') { STATE.activeReds = [0]; STATE.activeBlacks = [0]; }
+      else if (preset === 'toDal') { STATE.activeReds = [0, 1]; STATE.activeBlacks = [0, 1]; }
+      else if (preset === 'toSin') { STATE.activeReds = [0, 1]; STATE.activeBlacks = [0, 1, 2, 3]; }
+      else if (preset === 'toNun') { STATE.activeReds = [0, 1, 2, 3, 4, 5]; STATE.activeBlacks = [0, 1, 2, 3, 4, 5, 6]; }
+      else if (preset === 'all') { STATE.activeReds = RED_VOWELS.map(r => r.id); STATE.activeBlacks = BLACK_CONSONANTS.map(b => b.id); }
+      renderPage3Letters();
+    }
+
+    function toggleFullConsonants() {
+      STATE.showAllConsonants = !STATE.showAllConsonants;
+      document.getElementById('toggleConsBtn').textContent = STATE.showAllConsonants ? 'نمایش خلاصه' : 'نمایش همه ۳۱ نشانه';
+      renderPage3Letters();
+    }
+
+    function renderPage3Letters() {
+      const rGrid = document.getElementById('p3RedGrid'); rGrid.innerHTML = '';
+      RED_VOWELS.forEach(r => {
+        const on = STATE.activeReds.includes(r.id);
+        const btn = document.createElement('button');
+        btn.className = `btn-3d py-2 px-1 rounded-2xl text-xs sm:text-sm font-black ${on ? 'bg-red-600 text-white border-red-800 shadow' : 'bg-white text-red-400 border-red-200'}`;
+        btn.textContent = r.label;
+        btn.onclick = () => {
+          playTapChime();
+          if (on) {
+            if (STATE.activeReds.length <= 1) return showToast('حداقل یک نشانه قرمز لازم است!', 'error');
+            STATE.activeReds = STATE.activeReds.filter(id => id !== r.id);
+          } else { STATE.activeReds.push(r.id); STATE.activeReds.sort((a, b) => a - b); }
+          renderPage3Letters();
+        };
+        rGrid.appendChild(btn);
+      });
+
+      const bGrid = document.getElementById('p3BlackGrid'); bGrid.innerHTML = '';
+      const list = STATE.showAllConsonants ? BLACK_CONSONANTS : BLACK_CONSONANTS.slice(0, 12);
+      list.forEach(b => {
+        const on = STATE.activeBlacks.includes(b.id);
+        const btn = document.createElement('button');
+        btn.className = `btn-3d py-2 px-1 rounded-xl text-xs sm:text-sm font-black ${on ? 'bg-slate-900 text-white border-slate-700 shadow' : 'bg-white text-slate-400 border-slate-200'}`;
+        btn.textContent = b.display;
+        btn.onclick = () => {
+          playTapChime();
+          if (on) {
+            if (STATE.activeBlacks.length <= 1) return showToast('حداقل یک نشانه سیاه لازم است!', 'error');
+            STATE.activeBlacks = STATE.activeBlacks.filter(id => id !== b.id);
+          } else { STATE.activeBlacks.push(b.id); STATE.activeBlacks.sort((a, b) => a - b); }
+          renderPage3Letters();
+        };
+        bGrid.appendChild(btn);
+      });
+    }
+
+    /*************************************************************************
+     * ۸. صفحات ۴، ۵ و ۶: تئاتر داستانی تمیز با دکمه حالت افقی تمام‌صفحه
+     *************************************************************************/
+    function renderStoryPage(storyIdx) {
+      const st = STORIES[storyIdx];
+      const scIdx = STATE.storyScenes[storyIdx];
+      const sc = st.scenes[scIdx];
+      const box = document.getElementById(`storyContainer-${storyIdx}`);
+
+      const dots = st.scenes.map((_, i) =>
+        `<button onclick="setStoryScene(${storyIdx}, ${i})" class="w-3 h-3 rounded-full transition ${i === scIdx ? 'bg-blue-600 scale-125' : 'bg-slate-300'}"></button>`
+      ).join('');
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-black text-slate-800">${st.title} (${scIdx + 1}/${st.scenes.length})</h2>
+          <button onclick="toggleStoryCinema(${storyIdx})" class="px-3 py-1.5 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-extrabold">
+            ${STATE.storyFullscreen ? '✖ خروج از تمام‌صفحه' : '🔄 حالت افقی / تمام‌صفحه'}
+          </button>
+        </div>
+
+        <div class="bg-gradient-to-b from-sky-100 via-sky-50 to-emerald-50 rounded-3xl p-5 min-h-[190px] flex items-center justify-center border-2 border-white shadow-inner">
+          ${sc.visual()}
+        </div>
+
+        <div class="space-y-2 text-center px-1">
+          <p class="lang-fa text-sm sm:text-base font-bold text-slate-800 leading-relaxed">${sc.fa}</p>
+          <p class="lang-ku text-xs sm:text-sm font-bold text-emerald-800 leading-relaxed">${sc.ku}</p>
+        </div>
+
+        <div class="flex flex-col items-center gap-3">
+          <button onclick="playSimpleAudio('${sc.key}', this)" class="btn-3d w-full sm:w-64 bg-amber-500 hover:bg-amber-600 border-orange-700 text-white py-2.5 rounded-2xl font-black text-sm shadow">
+            🔊 پخش صدای داستان
+          </button>
+
+          <div class="w-full flex items-center justify-between gap-2 pt-1">
+            <button onclick="stepStory(${storyIdx}, -1)" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-xs ${scIdx === 0 ? 'opacity-40' : ''}">صحنه قبل</button>
+            <div class="flex items-center gap-2">${dots}</div>
+            <button onclick="stepStory(${storyIdx}, 1)" class="px-4 py-2 rounded-xl bg-blue-100 text-blue-800 font-extrabold text-xs ${scIdx === st.scenes.length - 1 ? 'opacity-40' : ''}">صحنه بعد</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function setStoryScene(storyIdx, scIdx) {
+      cancelPointerChoreography();
+      STATE.storyScenes[storyIdx] = scIdx;
+      renderStoryPage(storyIdx);
+    }
+    function stepStory(storyIdx, delta) {
+      const next = STATE.storyScenes[storyIdx] + delta;
+      if (next >= 0 && next < STORIES[storyIdx].scenes.length) setStoryScene(storyIdx, next);
+    }
+    function toggleStoryCinema(storyIdx) {
+      const el = document.getElementById(`storyContainer-${storyIdx}`);
+      STATE.storyFullscreen = !STATE.storyFullscreen;
+      el.classList.toggle('story-cinema-fullscreen', STATE.storyFullscreen);
+      try {
+        if (STATE.storyFullscreen) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+          screen.orientation?.lock?.('landscape').catch(() => {});
+        } else {
+          if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+          screen.orientation?.unlock?.();
+        }
+      } catch (e) {}
+      renderStoryPage(storyIdx);
+    }
+    function storyMiniQuiz(ok, btn) {
+      if (ok) { btn.classList.add('cell-correct'); playCorrectChime(); fireConfetti(); addStars(1, 'آفرین! یک ستاره گرفتی!'); }
+      else { btn.classList.add('cell-wrong'); playWrongChime(); setTimeout(() => btn.classList.remove('cell-wrong'), 450); }
+    }
+
+    /*************************************************************************
+     * ۹. صفحه ۷: نمایش خودکار جدول با پوینتر فلزی (با -> بابا -> آب)
+     *************************************************************************/
+    function renderPage7Table() {
+      const table = document.getElementById('p7Table');
+      const reds = STATE.activeReds.includes(0) ? STATE.activeReds : [0, ...STATE.activeReds];
+      const blacks = STATE.activeBlacks.includes(0) ? STATE.activeBlacks : [0, ...STATE.activeBlacks];
+
+      let html = '<thead><tr><th class="corner-cell text-xs">جدول</th>';
+      reds.forEach(rId => { html += `<th id="p7-r-${rId}" class="text-base">${RED_VOWELS[rId].label}</th>`; });
+      html += '</tr></thead><tbody>';
+      blacks.forEach(bId => {
+        html += `<tr><th id="p7-b-${bId}" class="black-cell text-lg">${BLACK_CONSONANTS[bId].display}</th>`;
+        reds.forEach(rId => {
+          html += `<td id="p7-c-${bId}-${rId}" class="syllable-cell"><span class="baseline-text">${makeCombo(bId, rId, 'cv')}</span><div class="text-xs font-bold text-teal-700 mt-0.5">${makeCombo(bId, rId, 'vc')}</div></td>`;
+        });
+        html += '</tr>';
+      });
+      table.innerHTML = html + '</tbody>';
+    }
+
+    async function togglePage7Demo() {
+      const btn = document.getElementById('p7DemoBtn');
+      const bubble = document.getElementById('p7StageBubble');
+      if (STATE.p7DemoRunning) {
+        STATE.p7DemoRunning = false;
+        cancelPointerChoreography();
+        hideMetalPointer();
+        btn.textContent = '🎬 شروع نمایش با پوینتر فلزی';
+        bubble.classList.add('hidden');
+        return;
+      }
+
+      STATE.p7DemoRunning = true;
+      btn.textContent = '⏹ توقف نمایش';
+      bubble.classList.remove('hidden');
+
+      const bEl = document.getElementById('p7-b-0');
+      const rEl = document.getElementById('p7-r-0');
+      const cEl = document.getElementById('p7-c-0-0');
+
+      // ۱. بـ + ا -> با
+      bubble.innerHTML = `<span class="text-slate-900">بـ</span> + <span class="text-red-600">ا</span> ⟵ <span class="text-blue-700">با</span>`;
+      await runSyncedPointerCombo({ h1El: bEl, h2El: rEl, cellEl: cEl, key1: 'cons_b', key2: 'vow_a', comboKey: 'comb_ba' });
+      if (!STATE.p7DemoRunning) return;
+
+      // ۲. با + با -> بابا
+      bubble.innerHTML = `<span>با</span> + <span>با</span> ⟵ <span class="text-emerald-700">بابا 👨</span>`;
+      playSimpleAudio('word_baba');
+      fireConfetti();
+      await new Promise(r => setTimeout(r, 2000));
+      if (!STATE.p7DemoRunning) return;
+
+      // ۳. آ + ب -> آب
+      bubble.innerHTML = `<span class="text-red-600">آ</span> + <span class="text-slate-900">ب</span> ⟵ <span class="text-teal-700">آب 💧</span>`;
+      await runSyncedPointerCombo({ h1El: rEl, h2El: bEl, cellEl: cEl, key1: 'vow_a', key2: 'cons_b', comboKey: 'comb_ab' });
+
+      STATE.p7DemoRunning = false;
+      btn.textContent = '🎬 شروع نمایش با پوینتر فلزی';
+    }
+
+    /*************************************************************************
+     * ۱۰. صفحه ۸ (سیاه + قرمز مثل با) و صفحه ۹ (قرمز + سیاه مثل آب)
+     *************************************************************************/
+    function renderPage8Table() {
+      const table = document.getElementById('p8Table');
+      let html = '<thead><tr><th class="corner-cell text-xs">سیاه + قرمز</th>';
+      STATE.activeReds.forEach(rId => { html += `<th id="p8-r-${rId}" onclick="onP8Red(${rId})" class="text-base">${RED_VOWELS[rId].nonInit}</th>`; });
+      html += '</tr></thead><tbody>';
+      STATE.activeBlacks.forEach(bId => {
+        html += `<tr><th id="p8-b-${bId}" onclick="onP8Black(${bId})" class="black-cell text-lg">${BLACK_CONSONANTS[bId].nonFinal}</th>`;
+        STATE.activeReds.forEach(rId => {
+          html += `<td id="p8-c-${bId}-${rId}" onclick="triggerP8(${bId}, ${rId})" class="syllable-cell"><span class="baseline-text">${makeCombo(bId, rId, 'cv')}</span></td>`;
+        });
+        html += '</tr>';
+      });
+      table.innerHTML = html + '</tbody>';
+    }
+
+    function onP8Black(bId) {
+      STATE.p8Pick = bId;
+      clearAllTableHighlights();
+      const el = document.getElementById(`p8-b-${bId}`);
+      el?.classList.add('ptr-header-active');
+      moveMetalPointerTo(el);
+    }
+    function onP8Red(rId) {
+      const bId = STATE.p8Pick !== null ? STATE.p8Pick : STATE.activeBlacks[0];
+      STATE.p8Pick = null;
+      triggerP8(bId, rId);
+    }
+    function triggerP8(bId, rId) {
+      STATE.p8Active = { bIdx: bId, rIdx: rId };
+      const b = BLACK_CONSONANTS[bId], r = RED_VOWELS[rId], combo = makeCombo(bId, rId, 'cv');
+      document.getElementById('p8Part1').textContent = b.nonFinal;
+      document.getElementById('p8Part2').textContent = r.nonInit;
+      document.getElementById('p8Result').textContent = combo;
+
+      runSyncedPointerCombo({
+        h1El: document.getElementById(`p8-b-${bId}`),
+        h2El: document.getElementById(`p8-r-${rId}`),
+        cellEl: document.getElementById(`p8-c-${bId}-${rId}`),
+        key1: `cons_${b.code}`,
+        key2: `vow_${r.code}`,
+        comboKey: getComboKey(bId, rId, 'cv')
+      });
+    }
+    function replayPage8() { triggerP8(STATE.p8Active.bIdx, STATE.p8Active.rIdx); }
+
+    function renderPage9Table() {
+      const table = document.getElementById('p9Table');
+      let html = '<thead><tr><th class="corner-cell text-xs">قرمز + سیاه</th>';
+      STATE.activeReds.forEach(rId => { html += `<th id="p9-r-${rId}" onclick="onP9Red(${rId})" class="text-base">${RED_VOWELS[rId].initial}</th>`; });
+      html += '</tr></thead><tbody>';
+      STATE.activeBlacks.forEach(bId => {
+        html += `<tr><th id="p9-b-${bId}" onclick="onP9Black(${bId})" class="black-cell text-lg">${BLACK_CONSONANTS[bId].final}</th>`;
+        STATE.activeReds.forEach(rId => {
+          const txt = makeCombo(bId, rId, 'vc');
+          const m = MEANINGFUL_VC[txt];
+          html += `<td id="p9-c-${bId}-${rId}" onclick="triggerP9(${bId}, ${rId})" class="syllable-cell">
+                     <span class="baseline-text">${txt}</span>
+                     ${m ? `<div class="text-xs font-extrabold text-emerald-700">${m.emoji} ${m.ku}</div>` : ''}
+                   </td>`;
+        });
+        html += '</tr>';
+      });
+      table.innerHTML = html + '</tbody>';
+    }
+
+    function onP9Red(rId) {
+      STATE.p9Pick = rId;
+      clearAllTableHighlights();
+      const el = document.getElementById(`p9-r-${rId}`);
+      el?.classList.add('ptr-header-active');
+      moveMetalPointerTo(el);
+    }
+    function onP9Black(bId) {
+      const rId = STATE.p9Pick !== null ? STATE.p9Pick : STATE.activeReds[0];
+      STATE.p9Pick = null;
+      triggerP9(bId, rId);
+    }
+    function triggerP9(bId, rId) {
+      STATE.p9Active = { bIdx: bId, rIdx: rId };
+      const b = BLACK_CONSONANTS[bId], r = RED_VOWELS[rId], combo = makeCombo(bId, rId, 'vc');
+      const m = MEANINGFUL_VC[combo];
+      document.getElementById('p9Part1').textContent = r.initial;
+      document.getElementById('p9Part2').textContent = b.final;
+      document.getElementById('p9Result').textContent = combo;
+      const mEl = document.getElementById('p9Meaning');
+      if (m) { mEl.textContent = `${m.emoji} ${m.ku}`; mEl.classList.remove('hidden'); }
+      else mEl.classList.add('hidden');
+
+      runSyncedPointerCombo({
+        h1El: document.getElementById(`p9-r-${rId}`),
+        h2El: document.getElementById(`p9-b-${bId}`),
+        cellEl: document.getElementById(`p9-c-${bId}-${rId}`),
+        key1: `vow_${r.code}`,
+        key2: `cons_${b.code}`,
+        comboKey: getComboKey(bId, rId, 'vc')
+      });
+    }
+    function replayPage9() { triggerP9(STATE.p9Active.bIdx, STATE.p9Active.rIdx); }
+
+    /*************************************************************************
+     * ۱۱. صفحه ۱۰: بازی پیدا کن! (ترتیبی / تصادفی + پوینتر فلزی)
+     *************************************************************************/
+    function setFindMode(m) {
+      STATE.p10Mode = m;
+      document.getElementById('p10SeqBtn').className = m === 'seq' ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-purple-600 text-white' : 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600';
+      document.getElementById('p10RandBtn').className = m === 'rand' ? 'px-3 py-1.5 rounded-xl text-xs font-black bg-purple-600 text-white' : 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600';
+      STATE.p10SeqIdx = 0;
+      nextFindTarget();
+    }
+
+    function nextFindTarget() {
+      const table = document.getElementById('p10Table');
+      let html = '<thead><tr><th class="corner-cell text-xs">پیدا کن</th>';
+      STATE.activeReds.forEach(rId => { html += `<th class="text-base">${RED_VOWELS[rId].nonInit}</th>`; });
+      html += '</tr></thead><tbody>';
+      const pairs = [];
+      STATE.activeBlacks.forEach(bId => {
+        html += `<tr><th class="black-cell text-lg">${BLACK_CONSONANTS[bId].nonFinal}</th>`;
+        STATE.activeReds.forEach(rId => {
+          const txt = makeCombo(bId, rId, 'cv');
+          pairs.push({ bId, rId, txt });
+          html += `<td id="p10-c-${bId}-${rId}" onclick="onP10Tap(${bId}, ${rId}, this)" class="syllable-cell"><span class="baseline-text">${txt}</span></td>`;
+        });
+        html += '</tr>';
+      });
+      table.innerHTML = html + '</tbody>';
+
+      STATE.p10Target = STATE.p10Mode === 'seq'
+        ? pairs[(STATE.p10SeqIdx++) % pairs.length]
+        : pairs[Math.floor(Math.random() * pairs.length)];
+      document.getElementById('p10TargetDisplay').textContent = STATE.p10Target.txt;
+      speakFindTarget();
+    }
+
+    function speakFindTarget() {
+      if (!STATE.p10Target) return;
+      playSimpleAudio(getComboKey(STATE.p10Target.bId, STATE.p10Target.rId, 'cv'), document.getElementById('p10SpeakBtn'));
+    }
+
+    function onP10Tap(bId, rId, cellEl) {
+      if (!STATE.p10Target) return;
+      if (bId === STATE.p10Target.bId && rId === STATE.p10Target.rId) {
+        cellEl.classList.add('cell-correct');
+        moveMetalPointerTo(cellEl);
+        playCorrectChime();
+        fireConfetti();
+        addStars(1, `آفرین! «${STATE.p10Target.txt}» را پیدا کردی!`);
+        setTimeout(nextFindTarget, 1100);
+      } else {
+        cellEl.classList.add('cell-wrong');
+        playWrongChime();
+        setTimeout(() => cellEl.classList.remove('cell-wrong'), 450);
+      }
+    }
+
+    /*************************************************************************
+     * ۱۲. صفحه ۱۱: میز کلمه‌سازی با کارت‌ها (مسابقه + میز آزاد + Drag & Drop)
+     *************************************************************************/
+    function setP11Mode(mode) {
+      STATE.p11Mode = mode;
+      document.getElementById('p11QuizBtn').className = mode === 'quiz' ? 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-orange-500 text-white' : 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600';
+      document.getElementById('p11FreeBtn').className = mode === 'free' ? 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-600 text-white' : 'px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600';
+      document.getElementById('p11QuizArea').classList.toggle('hidden', mode !== 'quiz');
+      document.getElementById('p11FreeArea').classList.toggle('hidden', mode !== 'free');
+      renderPage11();
+    }
+
+    function renderPage11() {
+      if (STATE.p11Mode === 'quiz') { if (!STATE.p11Word) nextP11QuizWord(); else renderP11QuizUI(); }
+      else renderP11FreeUI();
+    }
+
+    function getFilteredWords() {
+      const bSet = new Set(STATE.activeBlacks), rSet = new Set(STATE.activeReds);
+      const list = WORD_BANK.filter(w => w.reqB.every(x => bSet.has(x)) && w.reqR.every(x => rSet.has(x)));
+      return list.length ? list : [WORD_BANK[0], WORD_BANK[1]];
+    }
+
+    function nextP11QuizWord() {
+      const words = getFilteredWords();
+      let pick = words[Math.floor(Math.random() * words.length)];
+      if (words.length > 1 && STATE.p11Word && pick.word === STATE.p11Word.word) pick = words[(words.indexOf(pick) + 1) % words.length];
+      STATE.p11Word = pick;
+      STATE.p11Slots = new Array(pick.parts.length).fill(null);
+
+      const pool = pick.parts.map((t, i) => ({ id: `w-${i}-${Math.random()}`, text: t, used: false }));
+      ['آ', 'ب', 'با', 'دا'].forEach((t, i) => { if (!pick.parts.includes(t) && pool.length < 5) pool.push({ id: `d-${i}`, text: t, used: false }); });
+      pool.sort(() => Math.random() - 0.5);
+      STATE.p11Pool = pool;
+
+      document.getElementById('p11Emoji').textContent = pick.emoji;
+      document.getElementById('p11Ku').textContent = `کوردی: ${pick.ku}`;
+      renderP11QuizUI();
+      speakP11QuizWord();
+    }
+
+    function speakP11QuizWord() { if (STATE.p11Word) playSimpleAudio(STATE.p11Word.key, document.getElementById('p11SpeakBtn')); }
+    function clearP11Slots() { STATE.p11Slots.fill(null); STATE.p11Pool.forEach(c => c.used = false); renderP11QuizUI(); }
+
+    function renderP11QuizUI() {
+      const sb = document.getElementById('p11Slots'); sb.innerHTML = '';
+      STATE.p11Slots.forEach((cObj, sIdx) => {
+        const s = document.createElement('div');
+        s.dataset.dropType = 'p11-slot'; s.dataset.slotIdx = sIdx;
+        if (cObj) {
+          s.className = 'flashcard px-5 py-2 text-3xl font-black flex items-center justify-center border-orange-400 cursor-pointer';
+          s.innerHTML = `<span class="baseline-text">${cObj.text}</span>`;
+          s.onclick = () => { cObj.used = false; STATE.p11Slots[sIdx] = null; renderP11QuizUI(); };
+        } else {
+          s.className = 'w-20 h-16 rounded-2xl border-2 border-dashed border-orange-400 bg-white flex items-center justify-center text-orange-300 font-black text-xl';
+          s.textContent = sIdx + 1;
+        }
+        sb.appendChild(s);
+      });
+
+      const pb = document.getElementById('p11Pool'); pb.innerHTML = '';
+      STATE.p11Pool.forEach(card => {
+        if (card.used) return;
+        const el = document.createElement('div');
+        el.className = 'flashcard px-5 py-2 text-3xl font-black flex items-center justify-center';
+        el.innerHTML = `<span class="baseline-text">${card.text}</span>`;
+        attachDragAndTap(el, card.text, {
+          onTap: () => { const idx = STATE.p11Slots.findIndex(v => v === null); if (idx !== -1) placeP11Card(card, idx); },
+          onDrop: hit => { const s = hit?.closest?.('[data-drop-type="p11-slot"]'); if (s) placeP11Card(card, parseInt(s.dataset.slotIdx)); }
+        });
+        pb.appendChild(el);
+      });
+    }
+
+    function placeP11Card(card, sIdx) {
+      playTapChime();
+      if (STATE.p11Slots[sIdx]) STATE.p11Slots[sIdx].used = false;
+      card.used = true; STATE.p11Slots[sIdx] = card; renderP11QuizUI();
+      if (STATE.p11Slots.every(v => v !== null)) {
+        if (STATE.p11Slots.map(v => v.text).every((t, i) => t === STATE.p11Word.parts[i])) {
+          playWinChime(); fireConfetti(); addStars(2, `آفرین! کلمه «${STATE.p11Word.word}» را ساختی!`);
+          setTimeout(nextP11QuizWord, 1300);
+        } else {
+          playWrongChime(); showToast('دوباره امتحان کن 😊', 'error'); setTimeout(clearP11Slots, 800);
+        }
+      }
+    }
+
+    function renderP11FreeUI() {
+      const pool = document.getElementById('p11FreePool'); pool.innerHTML = '';
+      STATE.activeReds.forEach(rId => pool.appendChild(makeFreeCard(RED_VOWELS[rId].initial, 'red')));
+      STATE.activeBlacks.forEach(bId => {
+        pool.appendChild(makeFreeCard(BLACK_CONSONANTS[bId].final, 'black'));
+        STATE.activeReds.forEach(rId => pool.appendChild(makeFreeCard(makeCombo(bId, rId, 'cv'), 'blue')));
+      });
+      renderP11FreeZone();
+    }
+    function makeFreeCard(text, kind) {
+      const el = document.createElement('div');
+      const cls = kind === 'red' ? '!text-red-600 !border-red-300' : kind === 'black' ? '!text-slate-900 !border-slate-300' : '';
+      el.className = `flashcard px-4 py-1.5 text-2xl font-black flex items-center justify-center ${cls}`;
+      el.innerHTML = `<span class="baseline-text">${text}</span>`;
+      attachDragAndTap(el, text, {
+        onTap: () => { playTapChime(); STATE.p11FreeCards.push(text); renderP11FreeZone(); },
+        onDrop: hit => { if (hit && (hit.id === 'p11FreeZone' || hit.closest('#p11FreeZone'))) { playTapChime(); STATE.p11FreeCards.push(text); renderP11FreeZone(); } }
+      });
+      return el;
+    }
+    function renderP11FreeZone() {
+      const z = document.getElementById('p11FreeZone'), p = document.getElementById('p11FreePreview');
+      z.innerHTML = '';
+      if (!STATE.p11FreeCards.length) { z.innerHTML = '<span class="text-slate-400 text-xs font-bold">کارت‌ها را لمس کن یا بکش اینجا...</span>'; p.textContent = '---'; return; }
+      STATE.p11FreeCards.forEach((t, i) => {
+        const c = document.createElement('div');
+        c.className = 'flashcard px-4 py-1.5 text-3xl font-black cursor-pointer relative border-emerald-400';
+        c.innerHTML = `<span class="baseline-text">${t}</span><span class="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center">✕</span>`;
+        c.onclick = () => { STATE.p11FreeCards.splice(i, 1); renderP11FreeZone(); };
+        z.appendChild(c);
+      });
+      p.textContent = STATE.p11FreeCards.join('');
+    }
+    function readP11Free(btn) {
+      const w = STATE.p11FreeCards.join('');
+      const found = WORD_BANK.find(x => x.word === w);
+      playSimpleAudio(found ? found.key : '', btn);
+    }
+    function clearP11Free() { STATE.p11FreeCards = []; renderP11FreeZone(); }
+
+    /*************************************************************************
+     * ۱۳. صفحه ۱۲: کاربرگ پرکردنی نگارش
+     *************************************************************************/
+    function initPage12Workbook() { STATE.p12Filled = {}; STATE.p12SelectedCard = null; renderPage12Workbook(); }
+    function renderPage12Workbook() {
+      const table = document.getElementById('p12Table');
+      const blacks = STATE.activeBlacks.slice(0, 4);
+      let html = '<thead><tr><th class="corner-cell text-xs">کاربرگ من</th>';
+      STATE.activeReds.forEach(rId => { html += `<th class="text-base">${RED_VOWELS[rId].nonInit}</th>`; });
+      html += '</tr></thead><tbody>';
+
+      const rem = [];
+      blacks.forEach(bId => {
+        html += `<tr><th class="black-cell text-lg">${BLACK_CONSONANTS[bId].nonFinal}</th>`;
+        STATE.activeReds.forEach(rId => {
+          const key = `${bId}-${rId}`, txt = makeCombo(bId, rId, 'cv');
+          if (STATE.p12Filled[key]) {
+            html += `<td class="syllable-cell cell-correct"><span class="baseline-text">${txt}</span></td>`;
+          } else {
+            rem.push({ bId, rId, key, txt });
+            html += `<td data-drop-type="p12-cell" data-b="${bId}" data-r="${rId}" id="p12-c-${bId}-${rId}" onclick="onP12CellTap(${bId}, ${rId})" class="bg-slate-50 cursor-pointer"><div class="w-12 h-11 mx-auto rounded-xl border-2 border-dashed border-slate-300 flex items-center justify-center text-slate-300 font-bold">؟</div></td>`;
+          }
+        });
+        html += '</tr>';
+      });
+      table.innerHTML = html + '</tbody>';
+
+      const tray = document.getElementById('p12Tray'); tray.innerHTML = '';
+      rem.sort(() => Math.random() - 0.5);
+      if (!rem.length) { tray.innerHTML = '<div class="text-emerald-700 font-black">🎉 آفرین! کل کاربرگ را کامل کردی!</div>'; return; }
+      rem.forEach(card => {
+        const el = document.createElement('div');
+        el.className = `flashcard px-4 py-1.5 text-2xl font-black flex items-center justify-center ${STATE.p12SelectedCard?.key === card.key ? 'selected-card' : ''}`;
+        el.innerHTML = `<span class="baseline-text">${card.txt}</span>`;
+        attachDragAndTap(el, card.txt, {
+          onTap: () => {
+            playTapChime(); STATE.p12SelectedCard = card;
+            document.querySelectorAll('#p12Tray .flashcard').forEach(x => x.classList.remove('selected-card'));
+            el.classList.add('selected-card');
+          },
+          onDrop: hit => { const c = hit?.closest?.('[data-drop-type="p12-cell"]'); if (c) placeP12Card(card, parseInt(c.dataset.b), parseInt(c.dataset.r)); }
+        });
+        tray.appendChild(el);
+      });
+    }
+    function onP12CellTap(bId, rId) {
+      if (!STATE.p12SelectedCard) return showToast('اول یک کارت آبی پایین را انتخاب کن!', 'info');
+      placeP12Card(STATE.p12SelectedCard, bId, rId);
+    }
+    function placeP12Card(card, tb, tr) {
+      if (card.bId === tb && card.rId === tr) {
+        STATE.p12Filled[card.key] = true; STATE.p12SelectedCard = null; playCorrectChime(); renderPage12Workbook();
+        const total = Math.min(4, STATE.activeBlacks.length) * STATE.activeReds.length;
+        if (Object.keys(STATE.p12Filled).length === total) { fireConfetti(); playWinChime(); addStars(3, 'آفرین! کاربرگ کامل شد! (+۳ ستاره)'); }
+      } else {
+        playWrongChime();
+        const c = document.getElementById(`p12-c-${tb}-${tr}`);
+        if (c) { c.classList.add('cell-wrong'); setTimeout(() => c.classList.remove('cell-wrong'), 450); }
+      }
+    }
+
+    /*************************************************************************
+     * ۱۴. استودیو صداگذاری معلم (۴ تب + ضبط مستقیم + بارگذاری دسته‌ای + خروجی شاد)
+     *************************************************************************/
+    let activeRecorder = null, recChunks = [], recKey = null;
+
+    function openAudioStudio() {
+      document.getElementById('split1Slider').value = window.POINTER_SPLIT_POINTS.p1;
+      document.getElementById('split2Slider').value = window.POINTER_SPLIT_POINTS.p2;
+      document.getElementById('split1Val').textContent = `${window.POINTER_SPLIT_POINTS.p1}%`;
+      document.getElementById('split2Val').textContent = `${window.POINTER_SPLIT_POINTS.p2}%`;
+      setStudioTab(STATE.studioTab);
+      document.getElementById('audioStudioModal').classList.replace('hidden', 'flex');
+    }
+    function closeAudioStudio() {
+      cancelPointerChoreography();
+      document.getElementById('audioStudioModal').classList.replace('flex', 'hidden');
+    }
+
+    function setStudioTab(tab) {
+      STATE.studioTab = tab;
+      ['stories', 'letters', 'combos', 'words'].forEach(t => {
+        const b = document.getElementById(`stTab-${t}`);
+        b.className = t === tab
+          ? 'px-3 py-2 rounded-t-xl text-xs font-black bg-white border-t-2 border-x-2 border-rose-200 text-rose-700 whitespace-nowrap'
+          : 'px-3 py-2 rounded-t-xl text-xs font-bold text-slate-600 whitespace-nowrap';
+      });
+      document.getElementById('syncTimingBox').classList.toggle('hidden', tab !== 'words');
+      renderStudioList();
+    }
+
+    function updateSplitPoints() {
+      const p1 = parseInt(document.getElementById('split1Slider').value);
+      const p2 = parseInt(document.getElementById('split2Slider').value);
+      window.POINTER_SPLIT_POINTS = { p1, p2: Math.max(p1 + 10, p2) };
+      document.getElementById('split1Val').textContent = `${window.POINTER_SPLIT_POINTS.p1}%`;
+      document.getElementById('split2Val').textContent = `${window.POINTER_SPLIT_POINTS.p2}%`;
+    }
+
+    function getStudioItemsByTab(tab) {
+      const items = [];
+      if (tab === 'stories') {
+        STORIES.forEach(st => st.scenes.forEach((sc, i) => items.push({ key: sc.key, title: `${st.title} - صحنه ${i + 1}`, script: `${sc.fa}\n${sc.ku}` })));
+      } else if (tab === 'letters') {
+        STATE.activeReds.forEach(rId => { const r = RED_VOWELS[rId]; items.push({ key: `vow_${r.code}`, title: `نشانه قرمز «${r.label}»`, script: r.speech }); });
+        STATE.activeBlacks.forEach(bId => { const b = BLACK_CONSONANTS[bId]; items.push({ key: `cons_${b.code}`, title: `نشانه سیاه «${b.display}»`, script: b.pure }); });
+      } else if (tab === 'combos') {
+        STATE.activeBlacks.forEach(bId => {
+          STATE.activeReds.forEach(rId => {
+            const b = BLACK_CONSONANTS[bId], r = RED_VOWELS[rId];
+            items.push({ key: getComboKey(bId, rId, 'cv'), title: `ترکیب «${makeCombo(bId, rId, 'cv')}»`, script: `${b.pure} با ${r.speech} می‌شه: ${makeCombo(bId, rId, 'cv')}!` });
+            items.push({ key: getComboKey(bId, rId, 'vc'), title: `ترکیب «${makeCombo(bId, rId, 'vc')}»`, script: `${r.speech} با ${b.pure} می‌شه: ${makeCombo(bId, rId, 'vc')}!` });
+          });
+        });
+      } else if (tab === 'words') {
+        WORD_BANK.forEach(w => items.push({ key: w.key, title: `کلمه «${w.word}» ${w.emoji}`, script: `${w.word}!` }));
+      }
+      return items;
+    }
+
+    function renderStudioList() {
+      const items = getStudioItemsByTab(STATE.studioTab);
+      const totalLoaded = Object.keys(window.EMBEDDED_AUDIO || {}).length;
+      document.getElementById('studioStatsText').textContent = `کل صداهای ذخیره‌شده: ${totalLoaded} فایل`;
+
+      const box = document.getElementById('studioListContainer'); box.innerHTML = '';
+      items.forEach(item => {
+        const has = Boolean(window.EMBEDDED_AUDIO[item.key]);
+        const isRec = recKey === item.key;
+        const row = document.createElement('div');
+        row.className = `rounded-2xl p-3 border-2 space-y-2 ${has ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-slate-200'}`;
+        row.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-black text-slate-800">${item.title} <code class="bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded" dir="ltr">${item.key}.mp3</code></span>
+            <span class="text-xs font-black ${has ? 'text-emerald-700' : 'text-slate-400'}">${has ? '✅ آماده' : '⏳ بدون صدا'}</span>
+          </div>
+          <p class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-xl whitespace-pre-line">${item.script}</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="copyScriptText('${item.key}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-950 text-xs font-extrabold">📋 کپی</button>
+            <label class="px-2.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold cursor-pointer">
+              📂 انتخاب MP3 <input type="file" accept="audio/*" class="hidden" onchange="uploadSingleMp3('${item.key}', this.files[0])">
+            </label>
+            <button onclick="toggleDirectRecord('${item.key}')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${isRec ? 'bg-rose-600 text-white animate-pulse' : 'bg-rose-100 text-rose-800'}">
+              ${isRec ? '⏹ توقف ضبط' : '🎙️ ضبط مستقیم'}
+            </button>
+            ${has ? `<button onclick="playSimpleAudio('${item.key}', this)" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">▶️ پخش</button>
+                     <button onclick="deleteStudioClip('${item.key}')" class="px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-extrabold">🗑️</button>` : ''}
+          </div>`;
+        box.appendChild(row);
+      });
+    }
+
+    function copyScriptText(key) {
+      const all = ['stories', 'letters', 'combos', 'words'].flatMap(getStudioItemsByTab);
+      const it = all.find(x => x.key === key); if (!it) return;
+      const ta = document.createElement('textarea'); ta.value = it.script; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      showToast('📋 متن کپی شد!', 'success');
+    }
+
+    function readAsDataUrl(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }); }
+    async function uploadSingleMp3(key, file) { if (!file) return; await persistAudioClip(key, await readAsDataUrl(file)); renderStudioList(); showToast(`✅ ${key} ذخیره شد!`, 'success'); }
+
+    async function handleBatchMp3(files) {
+      if (!files?.length) return;
+      let count = 0;
+      for (const f of Array.from(files)) {
+        const base = f.name.replace(/\.[^/.]+$/, '').trim().toLowerCase();
+        await persistAudioClip(base, await readAsDataUrl(f));
+        count++;
+      }
+      document.getElementById('batchMp3Input').value = '';
+      renderStudioList();
+      showToast(`🎉 ${count} فایل MP3 با موفقیت بارگذاری شد!`, 'success');
+    }
+
+    async function toggleDirectRecord(key) {
+      if (activeRecorder && recKey === key) {
+        activeRecorder.stop(); return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) return showToast('میکروفون در دسترس نیست.', 'error');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recChunks = []; recKey = key;
+        activeRecorder = new MediaRecorder(stream);
+        activeRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+        activeRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(recChunks, { type: 'audio/webm' });
+          await persistAudioClip(key, await readAsDataUrl(blob));
+          activeRecorder = null; recKey = null;
+          renderStudioList();
+          showToast('✅ صدای شما ضبط و ذخیره شد!', 'success');
+        };
+        activeRecorder.start();
+        renderStudioList();
+      } catch (e) { showToast('اجازه میکروفون داده نشد.', 'error'); }
+    }
+
+    async function deleteStudioClip(key) { await removeAudioClip(key); renderStudioList(); }
+
+    function downloadAllScriptsTxt() {
+      let txt = '=== فهرست متن‌های صوتی (نام فایل MP3 داخل کروشه) ===\n\n';
+      ['stories', 'letters', 'combos', 'words'].forEach(tab => {
+        getStudioItemsByTab(tab).forEach(it => { txt += `[${it.key}.mp3] ${it.title}\n${it.script}\n---\n`; });
+      });
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = 'matn-sedaha.txt'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1000);
+    }
+
+    function exportShadOfflineHtml() {
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelector('#audioStudioModal')?.classList.replace('flex', 'hidden');
+      let html = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const rep = `/*__EMBEDDED_AUDIO_START__*/\n    window.EMBEDDED_AUDIO = ${JSON.stringify(window.EMBEDDED_AUDIO || {})};\n    window.HIDE_STUDIO_FOR_STUDENTS = true;\n    window.POINTER_SPLIT_POINTS = ${JSON.stringify(window.POINTER_SPLIT_POINTS)};\n    /*__EMBEDDED_AUDIO_END__*/`;
+      html = html.replace(/\/\*__EMBEDDED_AUDIO_START__\*\/[\s\S]*?\/\*__EMBEDDED_AUDIO_END__\*\//, () => rep);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = 'ketab-tarkibat-shad.html'; a.click();
+      setTimeout(() => URL.revokeObjectURL(u), 1500);
+      fireConfetti(); playWinChime();
+      showToast('📦 فایل نهایی صدادار برای شاد دانلود شد!', 'success');
+    }
+
+    /*************************************************************************
+     * ۱۵. کارنامه، Drag & Drop، کنفتی، Toast و راه‌اندازی اولیه
+     *************************************************************************/
+    function openCertificateModal() {
+      document.getElementById('certStarsCount').textContent = STATE.stars;
+      document.getElementById('studentNameInput').value = STATE.studentName;
+      document.getElementById('certModal').classList.replace('hidden', 'flex');
+    }
+    function closeCertificateModal() { document.getElementById('certModal').classList.replace('flex', 'hidden'); }
+    function saveStudentName(v) { STATE.studentName = v; saveUserProgress(); }
+
+    function addStars(n, msg) {
+      STATE.stars += n;
+      document.getElementById('starCountTop').textContent = STATE.stars;
+      saveUserProgress();
+      if (msg) showToast(`⭐ ${msg}`, 'success');
+    }
+
+    function saveUserProgress() {
+      try { localStorage.setItem('yarWizardProg_v1', JSON.stringify({ stars: STATE.stars, name: STATE.studentName, lang: STATE.lang })); } catch (e) {}
+    }
+    function loadUserProgress() {
+      try {
+        const p = JSON.parse(localStorage.getItem('yarWizardProg_v1') || '{}');
+        if (typeof p.stars === 'number') STATE.stars = p.stars;
+        if (typeof p.name === 'string') STATE.studentName = p.name;
+        if (['both', 'fa', 'ku'].includes(p.lang)) STATE.lang = p.lang;
+      } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const b = document.getElementById('toastBox');
+      b.textContent = msg;
+      b.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-[95] px-5 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm shadow-xl border-2 text-center max-w-[90vw] ';
+      b.className += type === 'success' ? 'bg-emerald-500 text-white border-emerald-300' : type === 'error' ? 'bg-rose-500 text-white border-rose-300' : 'bg-indigo-600 text-white border-indigo-300';
+      b.classList.remove('hidden'); clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => b.classList.add('hidden'), 2400);
+    }
+
+    function attachDragAndTap(el, labelText, callbacks) {
+      let sx = 0, sy = 0, dragging = false, ghost = null;
+      el.addEventListener('pointerdown', e => { if (e.button !== 0 && e.pointerType === 'mouse') return; sx = e.clientX; sy = e.clientY; dragging = false; el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointermove', e => {
+        if (!el.hasPointerCapture(e.pointerId)) return;
+        if (!dragging && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) {
+          dragging = true; ghost = document.createElement('div');
+          ghost.className = 'flashcard drag-ghost px-5 py-2 text-3xl font-black text-center';
+          ghost.innerHTML = `<span class="baseline-text">${labelText}</span>`;
+          document.body.appendChild(ghost); el.style.opacity = '0.35';
+        }
+        if (dragging && ghost) { ghost.style.left = `${e.clientX}px`; ghost.style.top = `${e.clientY}px`; }
+      });
+      const finish = e => {
+        if (!el.hasPointerCapture(e.pointerId)) return;
+        el.releasePointerCapture(e.pointerId);
+        if (ghost) { ghost.remove(); ghost = null; }
+        el.style.opacity = '1';
+        if (!dragging) callbacks.onTap?.();
+        else { const hit = document.elementFromPoint(e.clientX, e.clientY); if (hit) callbacks.onDrop?.(hit); }
+        dragging = false;
+      };
+      el.addEventListener('pointerup', finish);
+      el.addEventListener('pointercancel', finish);
+    }
+
+    let confettiParticles = [], confettiRunning = false;
+    function fireConfetti() {
+      const c = document.getElementById('confettiCanvas');
+      c.width = window.innerWidth; c.height = window.innerHeight;
+      const colors = ['#f59e0b', '#ef4444', '#3b82f6', '#10b981', '#ec4899'];
+      for (let i = 0; i < 70; i++) {
+        confettiParticles.push({ x: Math.random() * c.width, y: -20 - Math.random() * 100, w: 7 + Math.random() * 5, h: 10 + Math.random() * 5, color: colors[Math.floor(Math.random() * colors.length)], vx: (Math.random() - 0.5) * 4, vy: 2.5 + Math.random() * 4, rot: Math.random() * 360, vRot: (Math.random() - 0.5) * 10 });
+      }
+      if (!confettiRunning) { confettiRunning = true; animateConfetti(); }
+    }
+    function animateConfetti() {
+      const c = document.getElementById('confettiCanvas'), ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      confettiParticles.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.rot += p.vRot;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+      });
+      confettiParticles = confettiParticles.filter(p => p.y < c.height + 40);
+      if (confettiParticles.length > 0) requestAnimationFrame(animateConfetti);
+      else { confettiRunning = false; ctx.clearRect(0, 0, c.width, c.height); }
+    }
+
+    window.onload = async function () {
+      loadUserProgress();
+      await loadAllSavedAudio();
+      document.getElementById('starCountTop').textContent = STATE.stars;
+      setLangMode(STATE.lang);
+      if (window.HIDE_STUDIO_FOR_STUDENTS) {
+        document.getElementById('drawerStudioBtn')?.classList.add('hidden');
+      }
+      goToPage(1);
+    };
+  </script>
+</body>
+</html>
