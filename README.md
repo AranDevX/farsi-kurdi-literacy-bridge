@@ -4,6 +4,11 @@ Interactive bilingual (Persian + Sorani Kurdish) first-grade phonics book for te
 syllable blending («ترکیبات»), with a synchronized animated metal pointer and an AI
 teacher-voice studio. Designed to be shared with students inside Iran's **Shad** messenger.
 
+**Live demo:** https://arandevx.github.io/farsi-kurdi-literacy-bridge/
+
+> The hosted demo is a static app, so the Gemini TTS backend is unavailable there. Use
+> **Export for Shad** to produce a single file with audio baked in for students.
+
 ## Features
 
 - 13 guided pages: welcome, colour rules, letter picker, three story theatres, auto table
