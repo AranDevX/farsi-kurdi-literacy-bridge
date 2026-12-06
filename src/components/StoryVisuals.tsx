@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-const MEADOW_BACKDROP_SRC = '/src/assets/images/story_meadow_backdrop_1796084222559.jpg';
+import meadowBackdrop from '../assets/images/story_meadow_backdrop_1796084222559.jpg';
+
+const MEADOW_BACKDROP_SRC = meadowBackdrop;
 
 interface StoryVisualsProps {
   sceneKey: string;

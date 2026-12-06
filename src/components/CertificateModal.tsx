@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-const CERT_TROPHY_SRC = '/src/assets/images/certificate_trophy_badge_1796084222297.jpg';
+import certTrophy from '../assets/images/certificate_trophy_badge_1796084222297.jpg';
+
+const CERT_TROPHY_SRC = certTrophy;
 
 interface CertificateModalProps {
   open: boolean;

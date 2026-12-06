@@ -4,7 +4,9 @@ import { StoryStageFrame, StoryVisuals } from '../components/StoryVisuals';
 import { BLACK_CONSONANTS, RED_VOWELS, STORIES } from '../data/curriculum';
 import type { LangMode, LetterPreset } from '../types';
 
-const COVER_HOOPOE_SRC = '/src/assets/images/storybook_cover_hoopoe_1796084220563.jpg';
+import coverHoopoe from '../assets/images/storybook_cover_hoopoe_1796084220563.jpg';
+
+const COVER_HOOPOE_SRC = coverHoopoe;
 
 /* ==================== صفحه ۱: خوش‌آمدگویی و انتخاب زبان ==================== */
 interface Page1Props {
