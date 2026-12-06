@@ -896,7 +896,7 @@
 
     function getComboKey(bIdx, rIdx, dir = 'cv') {
       const b = BLACK_CONSONANTS[bIdx], r = RED_VOWELS[rIdx];
-      return dir === 'vc' ? `comb_${r.code}${b.code}` : `comb_${b.code}${r.code}`;
+      return dir === 'vc' ? `comb_${r.code}_${b.code}` : `comb_${b.code}_${r.code}`;
     }
 
     /*************************************************************************
@@ -1132,15 +1132,28 @@
     }
 
     /**
+     * Standalone export: pick the clip that matches the student's language.
+     * Bundled clips exist as base (fa), __ku and __both keys.
+     */
+    function resolveAudioClip(baseKey) {
+      if (!baseKey) return undefined;
+      const m = window.EMBEDDED_AUDIO || {};
+      const lang = STATE.lang || 'both';
+      if (lang === 'ku') return m[`${baseKey}__ku`] || m[`${baseKey}__both`] || m[baseKey];
+      if (lang === 'both') return m[`${baseKey}__both`] || m[baseKey] || m[`${baseKey}__ku`];
+      return m[baseKey] || m[`${baseKey}__both`] || m[`${baseKey}__ku`];
+    }
+
+    /**
      * اجرای توالی همگام پوینتر فلزی با صدا برای یک ترکیب روی جدول
      */
     async function runSyncedPointerCombo({ h1El, h2El, cellEl, key1, key2, comboKey, onResult }) {
       cancelPointerChoreography();
       const runId = pointerRunId;
 
-      const audio1 = window.EMBEDDED_AUDIO[key1];
-      const audio2 = window.EMBEDDED_AUDIO[key2];
-      const audioCombo = window.EMBEDDED_AUDIO[comboKey];
+      const audio1 = resolveAudioClip(key1);
+      const audio2 = resolveAudioClip(key2);
+      const audioCombo = resolveAudioClip(comboKey);
 
       const step1 = () => {
         clearAllTableHighlights();
@@ -1214,7 +1227,7 @@
     // پخش ساده یک کلیپ MP3 (برای داستان‌ها و کلمات)
     function playSimpleAudio(key, btnEl = null) {
       cancelPointerChoreography();
-      const dataUrl = window.EMBEDDED_AUDIO[key];
+      const dataUrl = resolveAudioClip(key);
       if (!dataUrl) {
         playTapChime();
         if (!window.HIDE_STUDIO_FOR_STUDENTS) {
@@ -1492,7 +1505,7 @@
 
       // ۱. بـ + ا -> با
       bubble.innerHTML = `<span class="text-slate-900">بـ</span> + <span class="text-red-600">ا</span> ⟵ <span class="text-blue-700">با</span>`;
-      await runSyncedPointerCombo({ h1El: bEl, h2El: rEl, cellEl: cEl, key1: 'cons_b', key2: 'vow_a', comboKey: 'comb_ba' });
+      await runSyncedPointerCombo({ h1El: bEl, h2El: rEl, cellEl: cEl, key1: 'cons_b', key2: 'vow_a', comboKey: 'comb_b_a' });
       if (!STATE.p7DemoRunning) return;
 
       // ۲. با + با -> بابا
@@ -1504,7 +1517,7 @@
 
       // ۳. آ + ب -> آب
       bubble.innerHTML = `<span class="text-red-600">آ</span> + <span class="text-slate-900">ب</span> ⟵ <span class="text-teal-700">آب 💧</span>`;
-      await runSyncedPointerCombo({ h1El: rEl, h2El: bEl, cellEl: cEl, key1: 'vow_a', key2: 'cons_b', comboKey: 'comb_ab' });
+      await runSyncedPointerCombo({ h1El: rEl, h2El: bEl, cellEl: cEl, key1: 'vow_a', key2: 'cons_b', comboKey: 'comb_a_b' });
 
       STATE.p7DemoRunning = false;
       btn.textContent = '🎬 شروع نمایش با پوینتر فلزی';
