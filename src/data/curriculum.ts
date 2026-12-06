@@ -209,7 +209,10 @@ export function makeCombo(bIdx: number, rIdx: number, dir: ComboDirection = 'cv'
 export function getComboKey(bIdx: number, rIdx: number, dir: ComboDirection = 'cv'): string {
   const b = BLACK_CONSONANTS[bIdx];
   const r = RED_VOWELS[rIdx];
-  return dir === 'vc' ? `comb_${r.code}${b.code}` : `comb_${b.code}${r.code}`;
+  // The underscore separator is essential: without it some pairs collide
+  // (e.g. red «اَ» + black «ی» and red «آ» + black «ع» both produced
+  // "comb_aey"), which made two different combos share one audio clip.
+  return dir === 'vc' ? `comb_${r.code}_${b.code}` : `comb_${b.code}_${r.code}`;
 }
 
 export function getFilteredWordsForSelection(

@@ -19,7 +19,7 @@ import {
   Page8BlackRedTable,
   Page9RedBlackTable,
   type SyncedPointerArgs,
-} from './pages/Pages7To12';
+} from './pages/Pages7To13';
 import type {
   LangMode,
   LetterPreset,

@@ -9,17 +9,69 @@ async function fetchText(url: string): Promise<string | null> {
   }
 }
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
- * Generates a standalone single-file HTML artifact with all uploaded MP3 audio clips
- * embedded directly so teachers can share it offline inside Iran's Shad messenger.
+ * The bundled clips are served as MP3 files (fast, cacheable). A standalone
+ * Shad file cannot fetch those URLs offline, so every file is downloaded and
+ * converted to a base64 data URL before being written into the HTML.
+ */
+async function toDataUrl(src: string): Promise<string | null> {
+  if (src.startsWith('data:')) return src;
+  try {
+    const res = await fetch(src);
+    if (!res.ok) return null;
+    return await blobToDataUrl(await res.blob());
+  } catch {
+    return null;
+  }
+}
+
+async function embedAllClips(
+  audioMap: Record<string, string>,
+  onProgress?: (done: number, total: number) => void
+): Promise<Record<string, string>> {
+  const entries = Object.entries(audioMap);
+  const out: Record<string, string> = {};
+  let done = 0;
+  let cursor = 0;
+  const concurrency = 6;
+
+  async function worker() {
+    while (cursor < entries.length) {
+      const index = cursor++;
+      const [key, src] = entries[index];
+      const dataUrl = await toDataUrl(src);
+      if (dataUrl) out[key] = dataUrl;
+      done++;
+      if (done % 10 === 0 || done === entries.length) onProgress?.(done, entries.length);
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, entries.length) }, worker));
+  return out;
+}
+
+/**
+ * Generates a standalone single-file HTML artifact with all audio clips
+ * embedded directly so teachers can share it offline inside Iran's Shad
+ * messenger.
  *
  * Tailwind and the Vazirmatn font are inlined too, so the exported file renders
- * correctly with no internet connection at all (it used to depend on the Tailwind
- * CDN and Google Fonts, which broke the layout when opened offline).
+ * correctly with no internet connection at all (it used to depend on the
+ * Tailwind CDN and Google Fonts, which broke the layout when opened offline).
  */
 export async function exportShadOfflineHtml(
   audioMap: Record<string, string>,
-  splitPoints: PointerSplitPoints
+  splitPoints: PointerSplitPoints,
+  onProgress?: (done: number, total: number) => void
 ): Promise<boolean> {
   try {
     const [template, tailwindJs, fontCss] = await Promise.all([
@@ -49,8 +101,10 @@ export async function exportShadOfflineHtml(
       html = html.replace('</head>', () => `  <style>\n${fontCss}\n  </style>\n</head>`);
     }
 
+    const embedded = await embedAllClips(audioMap, onProgress);
+
     const replacement = `/*__EMBEDDED_AUDIO_START__*/\n    window.EMBEDDED_AUDIO = ${JSON.stringify(
-      audioMap || {}
+      embedded
     )};\n    window.HIDE_STUDIO_FOR_STUDENTS = true;\n    window.POINTER_SPLIT_POINTS = ${JSON.stringify(
       splitPoints
     )};\n    /*__EMBEDDED_AUDIO_END__*/`;

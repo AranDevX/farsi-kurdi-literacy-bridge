@@ -166,7 +166,7 @@ export function Page2ColorRules({ onPlaySample }: Page2Props) {
         {/* کارت آبی */}
         <button
           type="button"
-          onClick={() => tapCard('blue', 'comb_ba')}
+          onClick={() => tapCard('blue', 'comb_b_a')}
           className={`w-full text-right bg-sky-50/95 hover:bg-sky-100/70 border-2 border-sky-200 rounded-3xl p-4 sm:p-5 flex items-center gap-4 shadow-sm transition-transform ${
             popped === 'blue' ? 'anim-merge ring-4 ring-blue-200' : ''
           }`}

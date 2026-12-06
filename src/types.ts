@@ -14,8 +14,6 @@ export type ToastType = 'info' | 'success' | 'error';
 
 export type PointerSpeed = 'normal' | 'slow';
 
-export type TtsVoiceName = 'Kore' | 'Zephyr' | 'Charon' | 'Puck' | 'Fenrir';
-
 export type TtsLangScope = 'fa' | 'ku' | 'both';
 
 export interface RedVowel {

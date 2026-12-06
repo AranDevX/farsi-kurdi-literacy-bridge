@@ -14,12 +14,11 @@ import {
   makeCombo,
 } from './curriculum';
 import {
-  VOICE_OPTIONS,
-  buildTtsPayload,
   getScopedAudioKey,
   isPureConsonantClip,
   resolveAudioClip,
 } from '../utils/ttsPrompts';
+import { getStudioItemsByTab } from '../utils/studioItems';
 
 test('curriculum defines 13 pages with matching bilingual parent guides', () => {
   assert.equal(TOTAL_PAGES, 13);
@@ -45,7 +44,7 @@ test('curriculum defines 6 red vowels, 31 black consonants, and bilingual table 
 test('two-way combination generator preserves strict official textbook orthography', () => {
   // Black + Red (cv): بـ + ا = با
   assert.equal(makeCombo(0, 0, 'cv'), 'با');
-  assert.equal(getComboKey(0, 0, 'cv'), 'comb_ba');
+  assert.equal(getComboKey(0, 0, 'cv'), 'comb_b_a');
 
   // Connecting consonant + short vowel uses non-final form with diacritic on base letter (نگارش ص ۴۲): بَـ
   assert.equal(makeCombo(0, 1, 'cv'), 'ب\u064Eـ');
@@ -57,7 +56,7 @@ test('two-way combination generator preserves strict official textbook orthograp
 
   // Red + Black (vc): آ + ب = آب
   assert.equal(makeCombo(0, 0, 'vc'), 'آب');
-  assert.equal(getComboKey(0, 0, 'vc'), 'comb_ab');
+  assert.equal(getComboKey(0, 0, 'vc'), 'comb_a_b');
 
   // Red + Black with ای vowel: ای + ن = این
   assert.equal(makeCombo(6, 3, 'vc'), 'این');
@@ -87,32 +86,30 @@ test('all 3 stories total 19 bilingual scenes', () => {
   });
 });
 
-test('TTS prompt builder supports all 5 voices, Sorani Kurdish, Bilingual, and scoped audio resolution', () => {
-  assert.equal(VOICE_OPTIONS.length, 5);
-  assert.deepEqual(
-    VOICE_OPTIONS.map((v) => v.id),
-    ['Kore', 'Zephyr', 'Charon', 'Puck', 'Fenrir']
-  );
+test('audio catalog covers every story, letter, combo and word with unique keys', () => {
+  const stories = getStudioItemsByTab('stories');
+  const letters = getStudioItemsByTab('letters');
+  const combos = getStudioItemsByTab('combos');
+  const words = getStudioItemsByTab('words');
 
+  assert.equal(stories.length, 20);
+  assert.equal(letters.length, 6 + 31);
+  assert.equal(combos.length, 31 * 6 * 2);
+  assert.equal(words.length, 31);
+
+  const all = [...stories, ...letters, ...combos, ...words];
+  const keys = all.map((item) => item.key);
+  assert.equal(new Set(keys).size, keys.length, 'studio keys must be unique');
+
+  // Regression: «اَ» + «ی» and «آ» + «ع» used to collide on "comb_aey".
+  assert.ok(keys.includes('comb_ae_y'));
+  assert.ok(keys.includes('comb_a_ey'));
+  assert.ok(!keys.includes('comb_aey'));
+});
+
+test('scoped audio resolution prefers the requested language and falls back safely', () => {
   assert.equal(isPureConsonantClip('cons_b'), true);
   assert.equal(isPureConsonantClip('comb_ba'), false);
-
-  const kuPayload = buildTtsPayload(
-    {
-      key: 'story_mix_4',
-      title: 'Test',
-      script: 'آ + ب ⟶ آب 💧',
-      faScript: 'آ + ب ⟶ آب 💧',
-      kuScript: 'آ + ب ⟶ آب 💧 (ئاو)',
-    },
-    'Fenrir',
-    'ku'
-  );
-  assert.equal(kuPayload.voiceName, 'Fenrir');
-  assert.ok(kuPayload.text.includes('ئاو'));
-  assert.ok(kuPayload.text.includes('دەبێتە'));
-  assert.ok(!kuPayload.text.includes('💧'));
-  assert.ok(kuPayload.style.includes('Sorani'));
 
   assert.equal(getScopedAudioKey('comb_ba', 'fa'), 'comb_ba');
   assert.equal(getScopedAudioKey('comb_ba', 'ku'), 'comb_ba__ku');
@@ -125,35 +122,6 @@ test('TTS prompt builder supports all 5 voices, Sorani Kurdish, Bilingual, and s
   assert.equal(resolveAudioClip(clips, 'comb_ba', 'fa'), 'data:audio/mpeg;base64,FA');
   assert.equal(resolveAudioClip(clips, 'comb_ba', 'ku'), 'data:audio/mpeg;base64,KU');
   assert.equal(resolveAudioClip(clips, 'comb_ba', 'both'), 'data:audio/mpeg;base64,FA');
-});
-
-test('server quota parser distinguishes daily quota exhaustion from short per-minute limits', async () => {
-  const { parseGeminiQuotaError } = await import('../utils/quotaError');
-
-  const dailySample =
-    'RESOURCE_EXHAUSTED: GenerateRequestsPerDayPerProjectPerModel-FreeTier, retryDelay: "43200s"';
-  const zeroLimitSample = '429 RESOURCE_EXHAUSTED: quota exceeded, limit: 0, retryDelay: "60s"';
-  const rpmSample =
-    'RESOURCE_EXHAUSTED: GenerateRequestsPerMinutePerProjectPerModel-FreeTier, Please retry in 49.2s';
-  const generic429Sample = '429 RESOURCE_EXHAUSTED: Quota exceeded for quota metric';
-
-  const parsedDaily = parseGeminiQuotaError(dailySample);
-  assert.equal(parsedDaily.isRateLimited, true);
-  assert.equal(parsedDaily.quotaType, 'daily');
-  assert.equal(parsedDaily.retryAfterSec, null);
-
-  const parsedZero = parseGeminiQuotaError(zeroLimitSample);
-  assert.equal(parsedZero.quotaType, 'daily');
-  assert.equal(parsedZero.retryAfterSec, null);
-
-  const parsedRpm = parseGeminiQuotaError(rpmSample);
-  assert.equal(parsedRpm.isRateLimited, true);
-  assert.equal(parsedRpm.quotaType, 'rpm');
-  assert.equal(parsedRpm.retryAfterSec, 52);
-
-  const parsedGeneric = parseGeminiQuotaError(generic429Sample);
-  assert.equal(parsedGeneric.quotaType, 'daily');
-  assert.equal(parsedGeneric.retryAfterSec, null);
 });
 
 

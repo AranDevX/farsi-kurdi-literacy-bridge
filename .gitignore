@@ -12,3 +12,6 @@ coverage/
 
 # Large local source PDFs — kept on disk but out of the app/repo
 docs/source-material/
+
+# Generated intermediate list (rebuild with `npm run audio:build`)
+scripts/audio-items.json

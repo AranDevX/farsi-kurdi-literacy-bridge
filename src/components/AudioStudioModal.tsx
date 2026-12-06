@@ -1,26 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  BLACK_CONSONANTS,
-  RED_VOWELS,
-  STORIES,
-  TABLE_INTRO_SCRIPT,
-  WORD_BANK,
-  getComboKey,
-  makeCombo,
-} from '../data/curriculum';
+import { BLACK_CONSONANTS, RED_VOWELS } from '../data/curriculum';
 import type {
   PointerSplitPoints,
   StudioItem,
   StudioTab,
   ToastType,
   TtsLangScope,
-  TtsVoiceName,
 } from '../types';
 import { readFileAsDataUrl } from '../utils/audioStorage';
 import { exportShadOfflineHtml } from '../utils/exportShadHtml';
+import { getStudioItemsByTab } from '../utils/studioItems';
 import {
-  VOICE_OPTIONS,
-  buildTtsPayload,
+  AUDIO_SCOPES,
+  SCOPE_LABELS,
   getScopedAudioKey,
   isPureConsonantClip,
 } from '../utils/ttsPrompts';
@@ -41,11 +33,8 @@ interface AudioStudioModalProps {
   onExportSuccess: () => void;
 }
 
-const SCOPE_LABELS: Record<TtsLangScope, string> = {
-  fa: 'فارسی',
-  ku: 'کوردی',
-  both: 'دوزبانه',
-};
+const ALL_REDS = RED_VOWELS.map((v) => v.id);
+const ALL_BLACKS = BLACK_CONSONANTS.map((c) => c.id);
 
 export function AudioStudioModal({
   open,
@@ -63,159 +52,50 @@ export function AudioStudioModal({
   onExportSuccess,
 }: AudioStudioModalProps) {
   const [tab, setTab] = useState<StudioTab>('stories');
+  const [ttsLangScope, setTtsLangScope] = useState<TtsLangScope>('fa');
   const [recordingKey, setRecordingKey] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-
-  // AI Voice Generator state
-  const [ttsAvailable, setTtsAvailable] = useState<boolean | null>(null);
-  const [voiceName, setVoiceName] = useState<TtsVoiceName>('Kore');
-  const [ttsLangScope, setTtsLangScope] = useState<TtsLangScope>('fa');
-  const [generatingKey, setGeneratingKey] = useState<string | null>(null);
-  const [cooldownSec, setCooldownSec] = useState<number>(0);
-  const [dailyQuotaHit, setDailyQuotaHit] = useState<boolean>(false);
-  const [batchProgress, setBatchProgress] = useState<{
-    current: number;
-    total: number;
-    label: string;
-  } | null>(null);
+  const [exportProgress, setExportProgress] = useState('');
   const [useAllLetters, setUseAllLetters] = useState(false);
 
-  const cancelBatchRef = useRef(false);
-  const dailyQuotaRef = useRef(false);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const batchInputRef = useRef<HTMLInputElement | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    let active = true;
-    fetch('/api/tts/status')
-      .then((res) => (res.ok ? res.json() : { available: false }))
-      .then((data: { available?: boolean }) => {
-        if (active) setTtsAvailable(Boolean(data.available));
-      })
-      .catch(() => {
-        if (active) setTtsAvailable(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [open]);
+  const [backupBusy, setBackupBusy] = useState(false);
 
   const studioReds = useMemo(
-    () => (useAllLetters ? RED_VOWELS.map((v) => v.id) : activeReds),
+    () => (useAllLetters ? ALL_REDS : activeReds),
     [useAllLetters, activeReds]
   );
   const studioBlacks = useMemo(
-    () => (useAllLetters ? BLACK_CONSONANTS.map((c) => c.id) : activeBlacks),
+    () => (useAllLetters ? ALL_BLACKS : activeBlacks),
     [useAllLetters, activeBlacks]
   );
 
-  const getItemsByTab = (
-    targetTab: StudioTab,
-    reds: number[] = studioReds,
-    blacks: number[] = studioBlacks
-  ): StudioItem[] => {
-    const items: StudioItem[] = [];
-    if (targetTab === 'stories') {
-      items.push({
-        key: TABLE_INTRO_SCRIPT.key,
-        title: `📊 ${TABLE_INTRO_SCRIPT.title}`,
-        script: `${TABLE_INTRO_SCRIPT.fa}\n${TABLE_INTRO_SCRIPT.ku}`,
-        faScript: TABLE_INTRO_SCRIPT.fa,
-        kuScript: TABLE_INTRO_SCRIPT.ku,
-      });
-      STORIES.forEach((st) =>
-        st.scenes.forEach((sc, i) =>
-          items.push({
-            key: sc.key,
-            title: `${st.title} - صحنه ${i + 1}`,
-            script: `${sc.fa}\n${sc.ku}`,
-            faScript: sc.fa,
-            kuScript: sc.ku,
-          })
-        )
-      );
-    } else if (targetTab === 'letters') {
-      reds.forEach((rId) => {
-        const r = RED_VOWELS[rId];
-        items.push({
-          key: `vow_${r.code}`,
-          title: `نشانه قرمز «${r.label}»`,
-          script: `${r.speech}\nپیتی سووری ${r.speech}`,
-          faScript: r.speech,
-          kuScript: `پیتی سووری ${r.speech}`,
-        });
-      });
-      blacks.forEach((bId) => {
-        const b = BLACK_CONSONANTS[bId];
-        items.push({
-          key: `cons_${b.code}`,
-          title: `نشانه سیاه «${b.display}»`,
-          script: `${b.pure}\nدەنگی پیتی ڕەشی ${b.pure}`,
-          faScript: b.pure,
-          kuScript: b.pure,
-          recommendHumanRecording: true,
-        });
-      });
-    } else if (targetTab === 'combos') {
-      blacks.forEach((bId) => {
-        reds.forEach((rId) => {
-          const b = BLACK_CONSONANTS[bId];
-          const r = RED_VOWELS[rId];
-          const cv = makeCombo(bId, rId, 'cv');
-          const vc = makeCombo(bId, rId, 'vc');
-          const cvFa = `${b.pure} با ${r.speech} می‌شه: ${cv}!`;
-          const cvKu = `${b.pure} لەگەڵ ${r.speech} دەبێتە: ${cv}!`;
-          const vcFa = `${r.speech} با ${b.pure} می‌شه: ${vc}!`;
-          const vcKu = `${r.speech} لەگەڵ ${b.pure} دەبێتە: ${vc}!`;
-          items.push({
-            key: getComboKey(bId, rId, 'cv'),
-            title: `ترکیب «${cv}»`,
-            script: `${cvFa}\n${cvKu}`,
-            faScript: cvFa,
-            kuScript: cvKu,
-          });
-          items.push({
-            key: getComboKey(bId, rId, 'vc'),
-            title: `ترکیب «${vc}»`,
-            script: `${vcFa}\n${vcKu}`,
-            faScript: vcFa,
-            kuScript: vcKu,
-          });
-        });
-      });
-    } else if (targetTab === 'words') {
-      WORD_BANK.forEach((w) =>
-        items.push({
-          key: w.key,
-          title: `کلمه «${w.word}» ${w.emoji}`,
-          script: `${w.word} — کوردی: ${w.ku}`,
-          faScript: `${w.word}`,
-          kuScript: `${w.word}، بە کوردی دەبێتە ${w.ku}`,
-        })
-      );
-    }
-    return items;
-  };
-
   const currentItems = useMemo(
-    () => getItemsByTab(tab),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => getStudioItemsByTab(tab, studioReds, studioBlacks),
     [tab, studioReds, studioBlacks]
   );
 
   const allBookItems = useMemo(
     () => [
-      ...getItemsByTab('stories'),
-      ...getItemsByTab('letters'),
-      ...getItemsByTab('combos'),
-      ...getItemsByTab('words'),
+      ...getStudioItemsByTab('stories', ALL_REDS, ALL_BLACKS),
+      ...getStudioItemsByTab('letters', ALL_REDS, ALL_BLACKS),
+      ...getStudioItemsByTab('combos', ALL_REDS, ALL_BLACKS),
+      ...getStudioItemsByTab('words', ALL_REDS, ALL_BLACKS),
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [studioReds, studioBlacks]
+    []
   );
+
+  useEffect(() => {
+    if (!open) return;
+    const stopRecording = () => {
+      if (recorderRef.current) recorderRef.current.stop();
+    };
+    return stopRecording;
+  }, [open]);
 
   if (!open) return null;
 
@@ -223,129 +103,12 @@ export function AudioStudioModal({
   const missingInTab = currentItems.filter(
     (it) => !audioMap[getScopedAudioKey(it.key, ttsLangScope)]
   );
-  const missingInBook = allBookItems.filter(
-    (it) => !audioMap[getScopedAudioKey(it.key, ttsLangScope)]
-  );
 
-  const waitForCooldown = async (seconds: number): Promise<boolean> => {
-    for (let s = seconds; s > 0; s--) {
-      if (cancelBatchRef.current) {
-        setCooldownSec(0);
-        return false;
-      }
-      setCooldownSec(s);
-      await new Promise<void>((r) => window.setTimeout(r, 1000));
-    }
-    setCooldownSec(0);
-    return !cancelBatchRef.current;
-  };
-
-  const generateSingleAiClip = async (
-    item: StudioItem,
-    opts?: { silentSuccess?: boolean; autoRetryOnRpm?: boolean }
-  ): Promise<boolean> => {
-    const exactKey = getScopedAudioKey(item.key, ttsLangScope);
-    setGeneratingKey(item.key);
-    try {
-      const payload = buildTtsPayload(item, voiceName, ttsLangScope);
-      let retriedRpm = false;
-
-      while (true) {
-        const res = await fetch('/api/tts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = (await res.json().catch(() => ({}))) as {
-          dataUrl?: string;
-          error?: string;
-          rateLimited?: boolean;
-          quotaType?: 'daily' | 'rpm' | 'unknown';
-          retryAfterSec?: number | null;
-        };
-
-        if (res.status === 429) {
-          const isTrueShortRpm =
-            data.quotaType === 'rpm' &&
-            typeof data.retryAfterSec === 'number' &&
-            data.retryAfterSec > 0 &&
-            data.retryAfterSec <= 90;
-
-          if (isTrueShortRpm && (opts?.autoRetryOnRpm ?? true) && !retriedRpm) {
-            retriedRpm = true;
-            const waitSec = data.retryAfterSec as number;
-            onToast(
-              `⏳ محدودیت لحظه‌ای جمینی — تلاش مجدد خودکار تا ${waitSec} ثانیه دیگر...`,
-              'info'
-            );
-            const resumed = await waitForCooldown(waitSec);
-            if (!resumed) return false;
-            continue;
-          }
-
-          // Daily quota exhausted or second consecutive 429 — stop immediately (never loop!)
-          setDailyQuotaHit(true);
-          setCooldownSec(0);
-          onToast(
-            'سهمیه رایگان روزانه هوش مصنوعی جمینی تمام شد. صداهای ساخته‌شده ذخیره شده‌اند.',
-            'error'
-          );
-          return false;
-        }
-
-        if (!res.ok || !data.dataUrl) {
-          onToast(data.error || 'خطا در تولید صدا با هوش مصنوعی.', 'error');
-          return false;
-        }
-
-        setDailyQuotaHit(false);
-        await onSaveClip(exactKey, data.dataUrl);
-        if (!opts?.silentSuccess) {
-          onToast(
-            `✨ صدای «${item.title}» (${SCOPE_LABELS[ttsLangScope]} · ${voiceName}) ساخته شد!`,
-            'success'
-          );
-        }
-        return true;
-      }
-    } catch {
-      onToast('سرور تولید صدا در دسترس نیست (فقط در محیط AI Studio فعال است).', 'error');
-      return false;
-    } finally {
-      setGeneratingKey((prev) => (prev === item.key ? null : prev));
-    }
-  };
-
-  const runBatchGenerate = async (targets: StudioItem[], label: string) => {
-    if (!targets.length) {
-      onToast(`همه صداهای ${SCOPE_LABELS[ttsLangScope]} این بخش قبلاً ساخته شده‌اند!`, 'info');
-      return;
-    }
-    cancelBatchRef.current = false;
-    setDailyQuotaHit(false);
-    setBatchProgress({ current: 0, total: targets.length, label });
-    let generated = 0;
-
-    for (let i = 0; i < targets.length; i++) {
-      if (cancelBatchRef.current) break;
-      setBatchProgress({ current: i + 1, total: targets.length, label });
-      const ok = await generateSingleAiClip(targets[i], {
-        silentSuccess: true,
-        autoRetryOnRpm: true,
-      });
-      if (!ok) break;
-      generated++;
-    }
-
-    setBatchProgress(null);
-    setCooldownSec(0);
-    if (generated > 0) {
-      onToast(
-        `🎉 ${generated} فایل صوتی (${SCOPE_LABELS[ttsLangScope]}) با هوش مصنوعی ساخته و ذخیره شد!`,
-        'success'
-      );
-    }
-  };
+  const scopeCounts = AUDIO_SCOPES.map((scope) => ({
+    scope,
+    have: allBookItems.filter((it) => audioMap[getScopedAudioKey(it.key, scope)]).length,
+    total: allBookItems.length,
+  }));
 
   const copyScript = async (text: string) => {
     try {
@@ -425,7 +188,7 @@ export function AudioStudioModal({
   const downloadAllScriptsTxt = () => {
     let txt = '=== فهرست متن‌های صوتی (نام فایل MP3 داخل کروشه) ===\n\n';
     (['stories', 'letters', 'combos', 'words'] as StudioTab[]).forEach((t) => {
-      getItemsByTab(t).forEach((it) => {
+      getStudioItemsByTab(t, ALL_REDS, ALL_BLACKS).forEach((it) => {
         txt += `[${it.key}.mp3] ${it.title}\n${it.script}\n---\n`;
       });
     });
@@ -440,10 +203,57 @@ export function AudioStudioModal({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const downloadBackup = () => {
+    const clips: Record<string, string> = {};
+    Object.entries(audioMap).forEach(([key, value]) => {
+      if (value.startsWith('data:')) clips[key] = value;
+    });
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      note: 'Teacher voice recordings and uploads (bundled clips are already inside the app).',
+      clips,
+    };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `audio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    onToast(`💾 پشتیبان ${Object.keys(clips).length} صدای ضبط‌شده دانلود شد.`, 'success');
+  };
+
+  const restoreBackup = async (file?: File) => {
+    if (!file) return;
+    setBackupBusy(true);
+    try {
+      const raw = await file.text();
+      const parsed = JSON.parse(raw) as { clips?: Record<string, string> };
+      const clips = parsed.clips || {};
+      const keys = Object.keys(clips).filter((k) => typeof clips[k] === 'string');
+      for (const key of keys) {
+        await onSaveClip(key, clips[key]);
+      }
+      onToast(`♻️ ${keys.length} صدا از پشتیبان بازیابی شد!`, 'success');
+    } catch {
+      onToast('فایل پشتیبان معتبر نیست.', 'error');
+    } finally {
+      setBackupBusy(false);
+      if (restoreInputRef.current) restoreInputRef.current.value = '';
+    }
+  };
+
   const handleExportHtml = async () => {
     setExporting(true);
-    const ok = await exportShadOfflineHtml(audioMap, splitPoints);
+    setExportProgress('در حال آماده‌سازی صداها...');
+    const ok = await exportShadOfflineHtml(audioMap, splitPoints, (done, total) => {
+      setExportProgress(`آماده‌سازی صداها: ${done} از ${total}`);
+    });
     setExporting(false);
+    setExportProgress('');
     if (ok) {
       onExportSuccess();
       onToast('📦 فایل نهایی صدادار برای شاد دانلود شد!', 'success');
@@ -454,9 +264,15 @@ export function AudioStudioModal({
 
   const tabs: { id: StudioTab; label: string }[] = [
     { id: 'stories', label: '۱. داستان‌ها و جدول (۲۰)' },
-    { id: 'letters', label: '۲. نشانه‌ها' },
-    { id: 'combos', label: '۳. ترکیبات' },
-    { id: 'words', label: '۴. کلمات و همگام‌سازی' },
+    {
+      id: 'letters',
+      label: `۲. نشانه‌ها (${getStudioItemsByTab('letters', studioReds, studioBlacks).length})`,
+    },
+    {
+      id: 'combos',
+      label: `۳. ترکیبات (${getStudioItemsByTab('combos', studioReds, studioBlacks).length})`,
+    },
+    { id: 'words', label: `۴. کلمات (${getStudioItemsByTab('words', ALL_REDS, ALL_BLACKS).length})` },
   ];
 
   return (
@@ -470,19 +286,15 @@ export function AudioStudioModal({
         <div className="shrink-0 p-4 bg-gradient-to-l from-rose-600 to-pink-600 text-white flex items-center justify-between">
           <div>
             <h3 className="text-base sm:text-lg font-black">
-              🎧 استودیو صداگذاری معلم (هوش مصنوعی فارسی و کوردی + ضبط)
+              🎧 استودیو صداگذاری معلم (کتابخانه آماده + ضبط)
             </h3>
             <p className="text-xs text-rose-100 font-semibold">
-              همه ۵ گوینده برای فارسی، کوردی سۆرانی و دوزبانه فعال هستند و خودکار در فایل شاد ذخیره می‌شوند.
+              همه متن‌های سایت از قبل با صداهای فارسی و کوردی سۆرانی ساخته شده‌اند و داخل خود سایت ذخیره‌اند.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => {
-              cancelBatchRef.current = true;
-              setCooldownSec(0);
-              onClose();
-            }}
+            onClick={onClose}
             className="w-9 h-9 rounded-full bg-white/20 text-white font-black shrink-0"
             aria-label="بستن استودیو"
           >
@@ -509,152 +321,63 @@ export function AudioStudioModal({
         </div>
 
         <div className="p-4 overflow-y-auto space-y-3 flex-1">
-          {/* پنل تولید خودکار صدا با هوش مصنوعی */}
-          <div className="bg-indigo-50/85 border-2 border-indigo-200 rounded-2xl p-3.5 space-y-3">
+          {/* پنل کتابخانه صوتی آماده */}
+          <div className="bg-emerald-50/85 border-2 border-emerald-200 rounded-2xl p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-black text-indigo-950">
-                ✨ تولید خودکار صدا با هوش مصنوعی (۵ گوینده + فارسی و کوردی سۆرانی)
+              <span className="text-xs font-black text-emerald-950">
+                ✅ کتابخانه صوتی آماده — بدون نیاز به کلید API
               </span>
-              {ttsAvailable === false && (
-                <span className="text-[11px] font-bold text-amber-800">
-                  در حالت آفلاین غیرفعال است
-                </span>
-              )}
+              <span className="text-[11px] font-bold text-emerald-800">
+                کل صداهای ذخیره‌شده: {totalLoaded} فایل
+              </span>
             </div>
+            <div className="grid grid-cols-3 gap-2">
+              {scopeCounts.map(({ scope, have, total }) => (
+                <div
+                  key={scope}
+                  className="bg-white rounded-xl border border-emerald-200 px-2 py-1.5 text-center"
+                >
+                  <div className="text-[11px] font-black text-slate-700">{SCOPE_LABELS[scope]}</div>
+                  <div className="text-xs font-black text-emerald-700 tabular-nums">
+                    {have} / {total}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] font-bold text-slate-700 leading-relaxed">
+              👇 برای شنیدن هر متن روی «پخش» بزنید. اگر خواستید صدای بهتری با میکروفون خودتان ضبط کنید یا فایل MP3
+              بارگذاری کنید، همان صدا جای صدای پیش‌فرض را می‌گیرد. فایل خروجی شاد همه صداها را داخل خودش دارد.
+            </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
               <label className="space-y-1 font-bold text-slate-700">
-                <span>انتخاب صدای گوینده (۵ صدا):</span>
-                <select
-                  value={voiceName}
-                  onChange={(e) => setVoiceName(e.target.value as TtsVoiceName)}
-                  className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-2 font-extrabold text-slate-800"
-                >
-                  {VOICE_OPTIONS.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.labelFa}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="space-y-1 font-bold text-slate-700">
-                <span>زبان تولید و ذخیره صدا:</span>
+                <span>زبان نمایش و ذخیره صدا:</span>
                 <select
                   value={ttsLangScope}
                   onChange={(e) => setTtsLangScope(e.target.value as TtsLangScope)}
-                  className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-2 font-extrabold text-slate-800"
+                  className="w-full bg-white border border-emerald-200 rounded-xl px-2.5 py-2 font-extrabold text-slate-800"
                 >
-                  <option value="fa">🇮🇷 فقط فارسی (ذخیره برای حالت فارسی)</option>
-                  <option value="ku">☀️ تەنها کوردی سۆرانی (ذخیره برای حالت کوردی)</option>
-                  <option value="both">🇮🇷☀️ دوزبانه: فارسی + کوردی (ذخیره برای دوزبانه)</option>
+                  <option value="fa">🇮🇷 فارسی</option>
+                  <option value="ku">☀️ کوردی سۆرانی</option>
+                  <option value="both">🇮🇷☀️ دوزبانه: فارسی + کوردی</option>
                 </select>
               </label>
+              <label className="flex items-end gap-2 pb-1.5 font-bold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={useAllLetters}
+                  onChange={(e) => setUseAllLetters(e.target.checked)}
+                  className="w-4 h-4 accent-emerald-600"
+                />
+                <span>نمایش همه ۶ نشانه قرمز و ۳۱ نشانه سیاه</span>
+              </label>
             </div>
-
-            {cooldownSec > 0 && (
-              <div className="bg-amber-100 border border-amber-300 text-amber-950 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs font-extrabold">
-                <span>
-                  ⏳ مکث کوتاه برای محدودیت لحظه‌ای جمینی — تلاش مجدد تا{' '}
-                  <strong className="tabular-nums">{cooldownSec}</strong> ثانیه دیگر...
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    cancelBatchRef.current = true;
-                    setCooldownSec(0);
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-black shrink-0"
-                >
-                  توقف
-                </button>
-              </div>
-            )}
-
-            {dailyQuotaHit && (
-              <div
-                role="alert"
-                className="bg-rose-50 border-2 border-rose-300 text-rose-950 rounded-xl p-3 space-y-1.5 text-xs"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="font-black text-rose-900">
-                    ⚠️ سهمیه رایگان روزانه هوش مصنوعی جمینی تمام شد
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setDailyQuotaHit(false)}
-                    className="text-rose-700 font-black px-1.5 shrink-0"
-                    aria-label="بستن پیام سهمیه"
-                  >
-                    ✕
-                  </button>
-                </div>
-                <p className="font-bold text-rose-900/90 leading-relaxed">
-                  همه صداهایی که تا الان ساخته‌اید با امنیت ذخیره شده‌اند و تولید خودکار فوراً متوقف شد تا در حلقه انتظار ۹۰ ثانیه‌ای گیر نکند.
-                </p>
-                <p className="text-[11px] font-bold text-slate-700 leading-relaxed">
-                  برای ساخت صدای بیشتر همین الان، در AI Studio از بخش{' '}
-                  <strong dir="ltr">Settings &gt; Secrets</strong> یک کلید API متصل به صورت‌حساب (Billing) انتخاب کنید؛ یا رایگان با{' '}
-                  <strong>🎙️ ضبط مستقیم</strong> و <strong>📂 فایل MP3</strong> ادامه دهید.
-                </p>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2">
-              {batchProgress ? (
-                <div className="flex items-center gap-2 w-full">
-                  <div className="flex-1 bg-white rounded-full h-2.5 overflow-hidden border border-indigo-200">
-                    <div
-                      className="h-full bg-indigo-600 transition-all duration-300"
-                      style={{ width: `${(batchProgress.current / batchProgress.total) * 100}%` }}
-                    />
-                  </div>
-                  <span className="text-xs font-black text-indigo-800 tabular-nums whitespace-nowrap">
-                    {batchProgress.label}: {batchProgress.current} از {batchProgress.total}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      cancelBatchRef.current = true;
-                      setCooldownSec(0);
-                    }}
-                    className="px-3 py-1 rounded-xl bg-rose-100 text-rose-800 text-xs font-black"
-                  >
-                    توقف
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    disabled={Boolean(generatingKey) || ttsAvailable === false || !missingInTab.length}
-                    onClick={() => void runBatchGenerate(missingInTab, 'این بخش')}
-                    className="btn-3d bg-indigo-600 hover:bg-indigo-700 border-indigo-900 text-white px-4 py-2 rounded-2xl text-xs font-black disabled:opacity-50"
-                  >
-                    ✨ تولید این بخش ({missingInTab.length} · {SCOPE_LABELS[ttsLangScope]})
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      Boolean(generatingKey) || ttsAvailable === false || !missingInBook.length
-                    }
-                    onClick={() => void runBatchGenerate(missingInBook, 'کل کتاب')}
-                    className="btn-3d bg-emerald-600 hover:bg-emerald-700 border-emerald-900 text-white px-4 py-2 rounded-2xl text-xs font-black disabled:opacity-50"
-                  >
-                    🌟 تولید کل کتاب ({missingInBook.length})
-                  </button>
-                </>
-              )}
-            </div>
-            <p className="text-[11px] font-bold text-slate-600 leading-relaxed">
-              💡 سیستم به‌طور خودکار از هر دو مدل صوتی جمینی استفاده می‌کند تا بیشترین ظرفیت رایگان را داشته باشید؛ در صورت اتمام سهمیه روزانه، تولید فوراً متوقف می‌شود و صداهای ساخته‌شده ذخیره می‌مانند.
-            </p>
           </div>
 
           {/* نوار ابزار دسته‌ای */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-black text-slate-700 tabular-nums">
-              کل صداهای ذخیره‌شده: {totalLoaded} فایل
+              صداهای ناقص این بخش ({SCOPE_LABELS[ttsLangScope]}): {missingInTab.length}
             </span>
             <div className="flex flex-wrap gap-2">
               <button
@@ -664,6 +387,28 @@ export function AudioStudioModal({
               >
                 📄 دانلود کل متن‌ها (.txt)
               </button>
+              <button
+                type="button"
+                onClick={downloadBackup}
+                className="px-3 py-1.5 rounded-xl bg-violet-100 text-violet-900 text-xs font-extrabold"
+              >
+                💾 پشتیبان‌گیری صداهای ضبط‌شده
+              </button>
+              <button
+                type="button"
+                disabled={backupBusy}
+                onClick={() => restoreInputRef.current?.click()}
+                className="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950 text-xs font-extrabold disabled:opacity-50"
+              >
+                ♻️ بازیابی پشتیبان
+              </button>
+              <input
+                ref={restoreInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => void restoreBackup(e.target.files?.[0])}
+              />
               <label className="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-extrabold cursor-pointer">
                 📁 بارگذاری دسته‌ای MP3
                 <input
@@ -736,7 +481,6 @@ export function AudioStudioModal({
               const hasBoth = Boolean(audioMap[`${item.key}__both`]);
               const isRec = recordingKey === exactKey;
               const isPlaying = speakingKey === exactKey;
-              const isGen = generatingKey === item.key;
               const preferMic = isPureConsonantClip(item.key);
 
               return (
@@ -783,23 +527,10 @@ export function AudioStudioModal({
                   </p>
                   {preferMic && (
                     <p className="text-[11px] font-bold text-amber-800">
-                      💡 پیشنهاد: صدای ساکن «{item.faScript}» را می‌توانید هم با هوش مصنوعی بسازید و هم با میکروفون ضبط کنید.
+                      💡 صدای ساکن «{item.faScript}» کوتاه است؛ می‌توانید آن را با میکروفون خودتان هم ضبط کنید.
                     </p>
                   )}
                   <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      disabled={Boolean(generatingKey) || ttsAvailable === false}
-                      onClick={() => {
-                        cancelBatchRef.current = false;
-                        void generateSingleAiClip(item);
-                      }}
-                      className="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold disabled:opacity-50"
-                    >
-                      {isGen
-                        ? '⏳ در حال ساخت...'
-                        : `✨ ساخت ${SCOPE_LABELS[ttsLangScope]}`}
-                    </button>
                     <button
                       type="button"
                       onClick={() => void toggleDirectRecord(exactKey)}
@@ -858,16 +589,21 @@ export function AudioStudioModal({
           </div>
         </div>
 
-        <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          {exporting ? (
+            <span className="text-[11px] font-bold text-slate-600 tabular-nums">{exportProgress}</span>
+          ) : (
+            <span className="text-[11px] font-bold text-slate-500">
+              خروجی شامل همه صداهای فارسی، کوردی و دوزبانه است.
+            </span>
+          )}
           <button
             type="button"
             disabled={exporting}
             onClick={() => void handleExportHtml()}
             className="btn-3d w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 border-emerald-900 text-white px-5 py-2.5 rounded-2xl font-black text-sm shadow disabled:opacity-60"
           >
-            {exporting
-              ? '⏳ در حال آماده‌سازی فایل...'
-              : '📦 دانلود فایل نهایی صدادار برای شاد (HTML)'}
+            {exporting ? '⏳ در حال آماده‌سازی فایل...' : '📦 دانلود فایل نهایی صدادار برای شاد (HTML)'}
           </button>
         </div>
       </div>

@@ -1,6 +1,9 @@
+import { AUDIO_MANIFEST } from '../data/audioManifest';
+
 const IDB_NAME = 'YarWizardAudioDB_v1';
 const IDB_STORE = 'mp3s';
 const LS_KEY = 'yarWizardMp3LS';
+const DELETED_KEY = 'yarWizardDeletedAudio';
 
 function openIDB(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
@@ -24,18 +27,57 @@ function openIDB(): Promise<IDBDatabase | null> {
   });
 }
 
-export async function loadAllSavedAudio(): Promise<Record<string, string>> {
-  const merged: Record<string, string> = { ...(window.EMBEDDED_AUDIO || {}) };
-
+function readDeletedKeys(): Set<string> {
   try {
-    const ls = JSON.parse(localStorage.getItem(LS_KEY) || '{}') as Record<string, string>;
-    Object.keys(ls).forEach((k) => {
-      if (!merged[k]) merged[k] = ls[k];
-    });
+    const raw = JSON.parse(localStorage.getItem(DELETED_KEY) || '[]') as unknown;
+    return new Set(Array.isArray(raw) ? raw.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeDeletedKeys(keys: Set<string>): void {
+  try {
+    localStorage.setItem(DELETED_KEY, JSON.stringify([...keys]));
   } catch {
     // ignore storage errors
   }
+}
 
+function readLocalStorageClips(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(LS_KEY) || '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+/** Bundled clips are served as normal files, so the browser can stream/cache them. */
+function bundledClips(): Record<string, string> {
+  const base = import.meta.env.BASE_URL || '/';
+  const prefix = base.endsWith('/') ? base : `${base}/`;
+  const out: Record<string, string> = {};
+  Object.entries(AUDIO_MANIFEST).forEach(([key, relativePath]) => {
+    out[key] = relativePath.startsWith('data:') ? relativePath : `${prefix}${relativePath}`;
+  });
+  return out;
+}
+
+export async function loadAllSavedAudio(): Promise<Record<string, string>> {
+  const deleted = readDeletedKeys();
+  const merged: Record<string, string> = {};
+
+  // 1) Every clip that ships with the site (pre-generated, no API key needed).
+  Object.entries(bundledClips()).forEach(([key, value]) => {
+    if (!deleted.has(key)) merged[key] = value;
+  });
+
+  // 2) Teacher recordings/uploads saved in this browser override the bundled clip.
+  Object.entries(readLocalStorageClips()).forEach(([key, value]) => {
+    if (!deleted.has(key)) merged[key] = value;
+  });
+
+  // 3) IndexedDB holds larger uploads that did not fit in localStorage.
   try {
     const db = await openIDB();
     if (db) {
@@ -49,7 +91,7 @@ export async function loadAllSavedAudio(): Promise<Record<string, string>> {
       });
       (kReq.result || []).forEach((k, i) => {
         const key = String(k);
-        if (!merged[key] && typeof vReq.result[i] === 'string') {
+        if (!deleted.has(key) && typeof vReq.result[i] === 'string') {
           merged[key] = vReq.result[i] as string;
         }
       });
@@ -66,8 +108,11 @@ export async function persistAudioClip(key: string, dataUrl: string): Promise<vo
   if (!window.EMBEDDED_AUDIO) window.EMBEDDED_AUDIO = {};
   window.EMBEDDED_AUDIO[key] = dataUrl;
 
+  const deleted = readDeletedKeys();
+  if (deleted.delete(key)) writeDeletedKeys(deleted);
+
   try {
-    const ls = JSON.parse(localStorage.getItem(LS_KEY) || '{}') as Record<string, string>;
+    const ls = readLocalStorageClips();
     ls[key] = dataUrl;
     localStorage.setItem(LS_KEY, JSON.stringify(ls));
   } catch {
@@ -94,8 +139,12 @@ export async function removeAudioClip(key: string): Promise<void> {
     delete window.EMBEDDED_AUDIO[key];
   }
 
+  const deleted = readDeletedKeys();
+  deleted.add(key);
+  writeDeletedKeys(deleted);
+
   try {
-    const ls = JSON.parse(localStorage.getItem(LS_KEY) || '{}') as Record<string, string>;
+    const ls = readLocalStorageClips();
     delete ls[key];
     localStorage.setItem(LS_KEY, JSON.stringify(ls));
   } catch {
@@ -113,7 +162,7 @@ export async function removeAudioClip(key: string): Promise<void> {
       });
     }
   } catch {
-    // ignore
+    // ignore IDB errors
   }
 }
 
