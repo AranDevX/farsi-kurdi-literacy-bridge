@@ -78,8 +78,11 @@ export function AudioStudioModal({
     total: number;
     label: string;
   } | null>(null);
+  const [useAllLetters, setUseAllLetters] = useState(false);
 
   const cancelBatchRef = useRef(false);
+  const dailyQuotaRef = useRef(false);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const batchInputRef = useRef<HTMLInputElement | null>(null);
@@ -100,7 +103,20 @@ export function AudioStudioModal({
     };
   }, [open]);
 
-  const getItemsByTab = (targetTab: StudioTab): StudioItem[] => {
+  const studioReds = useMemo(
+    () => (useAllLetters ? RED_VOWELS.map((v) => v.id) : activeReds),
+    [useAllLetters, activeReds]
+  );
+  const studioBlacks = useMemo(
+    () => (useAllLetters ? BLACK_CONSONANTS.map((c) => c.id) : activeBlacks),
+    [useAllLetters, activeBlacks]
+  );
+
+  const getItemsByTab = (
+    targetTab: StudioTab,
+    reds: number[] = studioReds,
+    blacks: number[] = studioBlacks
+  ): StudioItem[] => {
     const items: StudioItem[] = [];
     if (targetTab === 'stories') {
       items.push({
@@ -122,7 +138,7 @@ export function AudioStudioModal({
         )
       );
     } else if (targetTab === 'letters') {
-      activeReds.forEach((rId) => {
+      reds.forEach((rId) => {
         const r = RED_VOWELS[rId];
         items.push({
           key: `vow_${r.code}`,
@@ -132,7 +148,7 @@ export function AudioStudioModal({
           kuScript: `پیتی سووری ${r.speech}`,
         });
       });
-      activeBlacks.forEach((bId) => {
+      blacks.forEach((bId) => {
         const b = BLACK_CONSONANTS[bId];
         items.push({
           key: `cons_${b.code}`,
@@ -144,8 +160,8 @@ export function AudioStudioModal({
         });
       });
     } else if (targetTab === 'combos') {
-      activeBlacks.forEach((bId) => {
-        activeReds.forEach((rId) => {
+      blacks.forEach((bId) => {
+        reds.forEach((rId) => {
           const b = BLACK_CONSONANTS[bId];
           const r = RED_VOWELS[rId];
           const cv = makeCombo(bId, rId, 'cv');
@@ -187,7 +203,7 @@ export function AudioStudioModal({
   const currentItems = useMemo(
     () => getItemsByTab(tab),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tab, activeReds, activeBlacks]
+    [tab, studioReds, studioBlacks]
   );
 
   const allBookItems = useMemo(
@@ -198,7 +214,7 @@ export function AudioStudioModal({
       ...getItemsByTab('words'),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeReds, activeBlacks]
+    [studioReds, studioBlacks]
   );
 
   if (!open) return null;
