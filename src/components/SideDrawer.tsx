@@ -114,7 +114,7 @@ export function SideDrawer({
               className="btn-3d w-full bg-rose-600 hover:bg-rose-700 border-rose-800 text-white py-2.5 px-3 rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow"
             >
               <span>🎧</span>
-              <span>استودیو صداگذاری و هوش مصنوعی</span>
+              <span>استودیو صداگذاری و کتابخانه صدا</span>
             </button>
           )}
 

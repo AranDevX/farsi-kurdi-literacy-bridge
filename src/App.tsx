@@ -344,7 +344,7 @@ export default function App() {
         playTapChime(chimesRef.current);
         if (!hideStudio && key) {
           showToast(
-            `صدای «${key}» هنوز ساخته نشده؛ از منوی ☰ > استودیو صدا با هوش مصنوعی بسازید.`,
+            `صدای «${key}» در دسترس نیست؛ از منوی ☰ > استودیو صداگذاری آن را ضبط یا بارگذاری کنید.`,
             'info'
           );
         }
