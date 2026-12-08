@@ -46,9 +46,9 @@ const CONSONANT_WORDS: Record<string, ConsonantWord> = {
   sd: { fa: 'صابون', ku: 'سابوون', emoji: '🧼' },
   zl: { fa: 'ذرت', ku: 'گەنمەشامی', emoji: '🌽' },
   ey: { fa: 'عینک', ku: 'چاوێلکە', emoji: '👓' },
-  se: { fa: 'ثمر', ku: 'بەر', emoji: '🍇' },
+  se: { fa: 'مثلث', ku: 'سێگۆشە', emoji: '🔺' },
   he: { fa: 'حوض', ku: 'حەوز', emoji: '💦' },
-  zd: { fa: 'ضرب', ku: 'جار', emoji: '✖️' },
+  zd: { fa: 'حوض', ku: 'حەوز', emoji: '💦' },
   ta: { fa: 'طوطی', ku: 'توتی', emoji: '🦜' },
   gh: { fa: 'غاز', ku: 'قاز', emoji: '🦢' },
   za: { fa: 'ظرف', ku: 'قاپ', emoji: '🍽️' },
@@ -139,7 +139,9 @@ const consonantLessons: LetterLesson[] = BLACK_CONSONANTS.map((b) => {
     comboLabel: `ترکیب با «ا»`,
     lessonKey: `lesson_cons_${b.code}`,
     sentenceFa: `این نشانهٔ «${b.char}» است. صدای آن «${b.pure}» است؛ مثل «${word.fa}».`,
-    sentenceKu: `ئەمە پیتی «${b.char}»ە. دەنگی «${b.pure}»ە؛ وەک «${word.fa}» کە بە کوردی دەبێتە «${word.ku}».`,
+    // Naming an isolated consonant makes Sorani G2P insert a vowel ("ب" -> "bi"),
+    // so the Kurdish sentence points at the letter inside the example word.
+    sentenceKu: `ئەمە پیتێکی ڕەشە. لە وشەی «${word.fa}»دا دەبیسترێت؛ بە کوردی دەبێتە «${word.ku}».`,
   };
 });
 
