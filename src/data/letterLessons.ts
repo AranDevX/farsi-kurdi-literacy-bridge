@@ -47,7 +47,7 @@ const CONSONANT_WORDS: Record<string, ConsonantWord> = {
   zl: { fa: 'ذرت', ku: 'گەنمەشامی', emoji: '🌽' },
   ey: { fa: 'عینک', ku: 'چاوێلکە', emoji: '👓' },
   se: { fa: 'مثلث', ku: 'سێگۆشە', emoji: '🔺' },
-  he: { fa: 'حوض', ku: 'حەوز', emoji: '💦' },
+  he: { fa: 'حلزون', ku: 'لوولپێچ', emoji: '🐌' },
   zd: { fa: 'حوض', ku: 'حەوز', emoji: '💦' },
   ta: { fa: 'طوطی', ku: 'توتی', emoji: '🦜' },
   gh: { fa: 'غاز', ku: 'قاز', emoji: '🦢' },
