@@ -92,6 +92,8 @@ export interface LetterLessonWord {
   ku: string;
   emoji: string;
   key?: string;
+  /** Sorani-friendly spelling used only for Kurdish TTS, e.g. «داست» for دست. */
+  kuSay?: string;
 }
 
 export interface LetterLesson {
@@ -110,6 +112,8 @@ export interface LetterLesson {
   lessonKey: string;
   sentenceFa: string;
   sentenceKu: string;
+  /** Kurdish sentence with TTS-only phonetic spellings; falls back to sentenceKu. */
+  sentenceKuTts?: string;
 }
 
 export interface StudioItem {

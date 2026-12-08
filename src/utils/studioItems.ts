@@ -7,9 +7,27 @@ import {
   getComboKey,
   makeCombo,
 } from '../data/curriculum';
+import { LETTER_LESSONS_BY_ID } from '../data/letterLessons';
 import type { StudioItem, StudioTab } from '../types';
 
 export const STUDIO_TABS: StudioTab[] = ['stories', 'letters', 'combos', 'words'];
+
+/**
+ * Full-sentence teaching clip for one letter: names the letter, models its
+ * sound and puts it inside the example word. Kept next to its letter item so
+ * the teacher studio lists them together.
+ */
+function lessonItem(id: string): StudioItem | null {
+  const lesson = LETTER_LESSONS_BY_ID[id];
+  if (!lesson?.lessonKey) return null;
+  return {
+    key: lesson.lessonKey,
+    title: `درس نشانه «${lesson.glyph}»`,
+    script: `${lesson.sentenceFa}\n${lesson.sentenceKu}`,
+    faScript: lesson.sentenceFa,
+    kuScript: lesson.sentenceKuTts ?? lesson.sentenceKu,
+  };
+}
 
 /**
  * Builds the full list of spoken items for a studio tab.
@@ -54,6 +72,8 @@ export function getStudioItemsByTab(
         faScript: r.speech,
         kuScript: `پیتی سووری ${r.speech}`,
       });
+      const lesson = lessonItem(`vow_${r.code}`);
+      if (lesson) items.push(lesson);
     });
     blacks.forEach((bId) => {
       const b = BLACK_CONSONANTS[bId];
@@ -65,6 +85,8 @@ export function getStudioItemsByTab(
         kuScript: `دەنگی پیتی ڕەشی ${b.pure}`,
         recommendHumanRecording: true,
       });
+      const lesson = lessonItem(`cons_${b.code}`);
+      if (lesson) items.push(lesson);
     });
   } else if (targetTab === 'combos') {
     blacks.forEach((bId) => {

@@ -1,4 +1,4 @@
-import type { LetterLesson } from '../types';
+import type { LetterLesson, LetterLessonWord } from '../types';
 import { BLACK_CONSONANTS, RED_VOWELS } from './curriculum';
 
 /**
@@ -13,45 +13,45 @@ import { BLACK_CONSONANTS, RED_VOWELS } from './curriculum';
  * that clip is missing the lab falls back to: letter sound → combo → word.
  */
 
-interface ConsonantWord {
-  fa: string;
-  ku: string;
-  emoji: string;
-  key?: string;
-}
+type ConsonantWord = LetterLessonWord;
 
+/**
+ * Sorani G2P breaks Persian consonant clusters and reads some final letters
+ * differently («روباه» -> «ڕوباە»).  `kuSay` keeps the on-screen Persian word
+ * but gives the Kurdish narrator a phonetic spelling that sounds right.
+ */
 const CONSONANT_WORDS: Record<string, ConsonantWord> = {
   b: { fa: 'بابا', ku: 'باوک', emoji: '👨', key: 'word_baba' },
-  d: { fa: 'دست', ku: 'دەست', emoji: '✋', key: 'word_dast' },
-  m: { fa: 'مادر', ku: 'دایک', emoji: '👩', key: 'word_madar' },
+  d: { fa: 'دست', ku: 'دەست', emoji: '✋', key: 'word_dast', kuSay: 'داست' },
+  m: { fa: 'مادر', ku: 'دایک', emoji: '👩', key: 'word_madar', kuSay: 'مادار' },
   s: { fa: 'سیب', ku: 'سێو', emoji: '🍏', key: 'word_sib' },
   t: { fa: 'تاب', ku: 'جۆلانێ', emoji: '🎠', key: 'word_tab' },
-  r: { fa: 'روباه', ku: 'ڕێوی', emoji: '🦊' },
+  r: { fa: 'روباه', ku: 'ڕێوی', emoji: '🦊', kuSay: 'روباهـ' },
   n: { fa: 'نان', ku: 'نان', emoji: '🍞', key: 'word_nan' },
-  z: { fa: 'زرد', ku: 'زەرد', emoji: '🟡', key: 'word_zard' },
+  z: { fa: 'زرد', ku: 'زەرد', emoji: '🟡', key: 'word_zard', kuSay: 'زەرد' },
   sh: { fa: 'شیر', ku: 'شێر', emoji: '🦁', key: 'word_shir' },
   y: { fa: 'یاس', ku: 'یاس', emoji: '🌼' },
-  k: { fa: 'کفش', ku: 'پێڵاو', emoji: '👟' },
+  k: { fa: 'کفش', ku: 'پێڵاو', emoji: '👟', kuSay: 'کافش' },
   v: { fa: 'ورزش', ku: 'وەرزش', emoji: '🏃' },
-  p: { fa: 'پروانه', ku: 'پەپوولە', emoji: '🦋' },
-  g: { fa: 'گل', ku: 'گوڵ', emoji: '🌸' },
+  p: { fa: 'پروانه', ku: 'پەپوولە', emoji: '🦋', kuSay: 'پەروانە' },
+  g: { fa: 'گل', ku: 'گوڵ', emoji: '🌸', kuSay: 'گۆل' },
   f: { fa: 'فیل', ku: 'فیل', emoji: '🐘' },
-  kh: { fa: 'خرگوش', ku: 'کەروێشک', emoji: '🐇' },
-  q: { fa: 'قاشق', ku: 'کەوچک', emoji: '🥄' },
+  kh: { fa: 'خرگوش', ku: 'کەروێشک', emoji: '🐇', kuSay: 'خەرگۆش' },
+  q: { fa: 'قاشق', ku: 'کەوچک', emoji: '🥄', kuSay: 'قاشۆق' },
   l: { fa: 'لاله', ku: 'لالە', emoji: '🌷' },
   j: { fa: 'جوجه', ku: 'جووجە', emoji: '🐤' },
-  h: { fa: 'هدهد', ku: 'هەدهەد', emoji: '🐦' },
+  h: { fa: 'هدهد', ku: 'هەدهەد', emoji: '🐦', kuSay: 'هۆدهۆد' },
   zh: { fa: 'ژاله', ku: 'ژالە', emoji: '🌧️' },
   ch: { fa: 'چای', ku: 'چا', emoji: '🍵' },
   sd: { fa: 'صابون', ku: 'سابوون', emoji: '🧼' },
-  zl: { fa: 'ذرت', ku: 'گەنمەشامی', emoji: '🌽' },
-  ey: { fa: 'عینک', ku: 'چاوێلکە', emoji: '👓' },
-  se: { fa: 'مثلث', ku: 'سێگۆشە', emoji: '🔺' },
-  he: { fa: 'حلزون', ku: 'لوولپێچ', emoji: '🐌' },
+  zl: { fa: 'ذرت', ku: 'گەنمەشامی', emoji: '🌽', kuSay: 'زۆرت' },
+  ey: { fa: 'عینک', ku: 'چاوێلکە', emoji: '👓', kuSay: 'ئەینەک' },
+  se: { fa: 'مثلث', ku: 'سێگۆشە', emoji: '🔺', kuSay: 'موسەللەس' },
+  he: { fa: 'حلزون', ku: 'لوولپێچ', emoji: '🐌', kuSay: 'حەلەزون' },
   zd: { fa: 'حوض', ku: 'حەوز', emoji: '💦' },
   ta: { fa: 'طوطی', ku: 'توتی', emoji: '🦜' },
   gh: { fa: 'غاز', ku: 'قاز', emoji: '🦢' },
-  za: { fa: 'ظرف', ku: 'قاپ', emoji: '🍽️' },
+  za: { fa: 'ظرف', ku: 'قاپ', emoji: '🍽️', kuSay: 'زارف' },
 };
 
 interface VowelLessonData {
@@ -97,7 +97,7 @@ const VOWEL_LESSONS: Record<string, VowelLessonData> = {
   },
   eh: {
     glyph: 'اِ',
-    word: { fa: 'اِمروز', ku: 'ئەمڕۆ', emoji: '☀️' },
+    word: { fa: 'اِمروز', ku: 'ئەمڕۆ', emoji: '☀️', kuSay: 'ئەمروز' },
     forms: [
       { label: 'آغاز', value: 'اِ' },
       { label: 'در پیوند', value: 'ـِ' },
@@ -105,7 +105,7 @@ const VOWEL_LESSONS: Record<string, VowelLessonData> = {
   },
   oh: {
     glyph: 'اُ',
-    word: { fa: 'اُردک', ku: 'مراوی', emoji: '🦆' },
+    word: { fa: 'اُردک', ku: 'مراوی', emoji: '🦆', kuSay: 'ئۆردەک' },
     forms: [
       { label: 'آغاز', value: 'اُ' },
       { label: 'در پیوند', value: 'ـُ' },
@@ -141,7 +141,15 @@ const consonantLessons: LetterLesson[] = BLACK_CONSONANTS.map((b) => {
     sentenceFa: `این نشانهٔ «${b.char}» است. صدای آن «${b.pure}» است؛ مثل «${word.fa}».`,
     // Naming an isolated consonant makes Sorani G2P insert a vowel ("ب" -> "bi"),
     // so the Kurdish sentence points at the letter inside the example word.
-    sentenceKu: `ئەمە پیتێکی ڕەشە. لە وشەی «${word.fa}»دا دەبیسترێت؛ بە کوردی دەبێتە «${word.ku}».`,
+    // When the word is identical in both languages, skip the redundant gloss.
+    sentenceKu:
+      word.ku === word.fa
+        ? `ئەمە پیتێکی ڕەشە. لە وشەی «${word.fa}»دا دەبیسترێت.`
+        : `ئەمە پیتێکی ڕەشە. لە وشەی «${word.fa}»دا دەبیسترێت؛ بە کوردی دەبێتە «${word.ku}».`,
+    sentenceKuTts:
+      word.ku === word.fa
+        ? `ئەمە پیتێکی ڕەشە. لە وشەی «${word.kuSay ?? word.fa}»دا دەبیسترێت.`
+        : `ئەمە پیتێکی ڕەشە. لە وشەی «${word.kuSay ?? word.fa}»دا دەبیسترێت؛ بە کوردی دەبێتە «${word.ku}».`,
   };
 });
 
@@ -163,6 +171,7 @@ const vowelLessons: LetterLesson[] = RED_VOWELS.map((r) => {
     lessonKey: `lesson_vow_${r.code}`,
     sentenceFa: `این نشانهٔ «${data.glyph}» است. صدای آن «${r.speech}» است؛ مثل «${data.word.fa}».`,
     sentenceKu: `ئەمە پیتی «${data.glyph}»ە. دەنگی «${r.speech}»ە؛ وەک «${data.word.fa}» کە بە کوردی دەبێتە «${data.word.ku}».`,
+    sentenceKuTts: `ئەمە پیتی «${data.glyph}»ە. دەنگی «${r.speech}»ە؛ وەک «${data.word.kuSay ?? data.word.fa}» کە بە کوردی دەبێتە «${data.word.ku}».`,
   };
 });
 

@@ -93,9 +93,16 @@ test('audio catalog covers every story, letter, combo and word with unique keys'
   const words = getStudioItemsByTab('words');
 
   assert.equal(stories.length, 20);
-  assert.equal(letters.length, 6 + 31);
+  assert.equal(letters.length, 6 + 31 + 37);
   assert.equal(combos.length, 31 * 6 * 2);
   assert.equal(words.length, 31);
+
+  const lessons = letters.filter((item) => item.key.startsWith('lesson_'));
+  assert.equal(lessons.length, 37);
+  lessons.forEach((item) => {
+    assert.ok(item.faScript && item.faScript.length > 12, `${item.key} needs a Persian sentence`);
+    assert.ok(item.kuScript && item.kuScript.length > 12, `${item.key} needs a Kurdish sentence`);
+  });
 
   const all = [...stories, ...letters, ...combos, ...words];
   const keys = all.map((item) => item.key);
