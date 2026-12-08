@@ -202,6 +202,7 @@ interface Page3Props {
   onApplyPreset: (preset: LetterPreset) => void;
   onToggleRed: (id: number) => void;
   onToggleBlack: (id: number) => void;
+  onOpenLab: () => void;
 }
 
 export function Page3LetterPicker({
@@ -210,6 +211,7 @@ export function Page3LetterPicker({
   onApplyPreset,
   onToggleRed,
   onToggleBlack,
+  onOpenLab,
 }: Page3Props) {
   const [showAllConsonants, setShowAllConsonants] = useState(false);
   const visibleBlacks = showAllConsonants ? BLACK_CONSONANTS : BLACK_CONSONANTS.slice(0, 12);
@@ -225,6 +227,25 @@ export function Page3LetterPicker({
             </span>
           </h2>
         </div>
+
+        {/* کلاس کامل ۳۷ نشانه: صدا، شکل و کلمه */}
+        <button
+          type="button"
+          onClick={onOpenLab}
+          className="btn-3d w-full bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 border-emerald-800 text-white py-3 px-3 rounded-2xl font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2"
+        >
+          <span className="text-xl">🏫</span>
+          <span className="lang-fa">کلاس ۳۷ نشانه — صدا، شکل و کلمه</span>
+          <span className="lang-ku">پۆلی ٣٧ پیت — دەنگ، شێوە و وشە</span>
+        </button>
+        <p className="text-center text-[11px] font-bold text-slate-500 -mt-1">
+          <span className="lang-fa">
+            هر نشانه را جداگانه ببین، صدایش را بشنو و با یک کلمه یاد بگیر.
+          </span>
+          <span className="lang-ku block text-emerald-800">
+            هەر پیتێک بە جیا ببینە، دەنگی ببیستە و بە وشەیەک فێری ببە.
+          </span>
+        </p>
 
         {/* دکمه‌های انتخاب سریع مطابق ترتیب کتاب فارسی اول */}
         <div className="flex flex-wrap items-center justify-center gap-2">

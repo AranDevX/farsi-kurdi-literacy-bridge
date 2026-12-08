@@ -15,3 +15,6 @@ docs/source-material/
 
 # Generated intermediate list (rebuild with `npm run audio:build`)
 scripts/audio-items.json
+
+# Python caches
+__pycache__/

@@ -149,7 +149,7 @@ export const WORD_BANK: WordItem[] = [
   { key: 'word_sabad', word: 'سَبَد', emoji: '🧺', ku: 'سەبەتە', parts: ['سَـ', 'بَـ', 'د'], reqB: [0, 1, 3], reqR: [1] },
   { key: 'word_adam', word: 'آدَم', emoji: '🧑', ku: 'مرۆڤ', parts: ['آ', 'دَ', 'م'], reqB: [1, 2], reqR: [0, 1] },
   // درس ۴: او و، تـ ت
-  { key: 'word_toot', word: 'توت', emoji: '🫐', ku: 'توو', parts: ['تو', 'ت'], reqB: [4], reqR: [2] },
+  { key: 'word_toot', word: 'توت', emoji: '🍇', ku: 'توو', parts: ['تو', 'ت'], reqB: [4], reqR: [2] },
   { key: 'word_tab', word: 'تاب', emoji: '🎠', ku: 'جۆلانێ', parts: ['تا', 'ب'], reqB: [0, 4], reqR: [0] },
   { key: 'word_dast', word: 'دَست', emoji: '✋', ku: 'دەست', parts: ['دَ', 'سـ', 'ت'], reqB: [1, 3, 4], reqR: [1] },
   { key: 'word_doost', word: 'دوست', emoji: '🤝', ku: 'هاوڕێ', parts: ['دو', 'سـ', 'ت'], reqB: [1, 3, 4], reqR: [2] },

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AudioStudioModal } from './components/AudioStudioModal';
 import { CertificateModal } from './components/CertificateModal';
+import { LetterLab } from './components/LetterLab';
 import { MetalPointer } from './components/MetalPointer';
 import { SideDrawer } from './components/SideDrawer';
 import { BLACK_CONSONANTS, PAGE_TITLES, RED_VOWELS, TOTAL_PAGES } from './data/curriculum';
@@ -98,6 +99,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [certOpen, setCertOpen] = useState<boolean>(false);
   const [studioOpen, setStudioOpen] = useState<boolean>(false);
+  const [labOpen, setLabOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   // Audio map & pointer split settings
@@ -580,6 +582,10 @@ export default function App() {
         onSetLang={setLang}
         onToggleChimes={() => setChimesEnabled((v) => !v)}
         onOpenStudio={() => setStudioOpen(true)}
+        onOpenLab={() => {
+          playTapChime(chimesEnabled);
+          setLabOpen(true);
+        }}
         onSelectPage={goToPage}
       />
 
@@ -603,6 +609,10 @@ export default function App() {
             onApplyPreset={applyLetterPreset}
             onToggleRed={toggleRed}
             onToggleBlack={toggleBlack}
+            onOpenLab={() => {
+              playTapChime(chimesEnabled);
+              setLabOpen(true);
+            }}
           />
         )}
         {(page === 4 || page === 5 || page === 6) && (
@@ -797,6 +807,19 @@ export default function App() {
           fireConfetti();
           playWinChime(chimesEnabled);
         }}
+      />
+
+      {/* کلاس ۳۷ نشانه */}
+      <LetterLab
+        open={labOpen}
+        lang={lang}
+        speakingKey={speakingKey}
+        onClose={() => {
+          cancelPointerChoreography();
+          setLabOpen(false);
+        }}
+        onPlay={playSimpleAudio}
+        onPlayAsync={playSimpleAudioAsync}
       />
 
       {/* پیام شناور کوتاه */}

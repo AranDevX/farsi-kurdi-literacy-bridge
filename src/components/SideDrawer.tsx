@@ -11,6 +11,7 @@ interface SideDrawerProps {
   onSetLang: (mode: LangMode) => void;
   onToggleChimes: () => void;
   onOpenStudio: () => void;
+  onOpenLab: () => void;
   onSelectPage: (page: number) => void;
 }
 
@@ -24,6 +25,7 @@ export function SideDrawer({
   onSetLang,
   onToggleChimes,
   onOpenStudio,
+  onOpenLab,
   onSelectPage,
 }: SideDrawerProps) {
   const currentTip = PARENT_GUIDES[currentPage - 1] ?? PARENT_GUIDES[0];
@@ -101,6 +103,19 @@ export function SideDrawer({
           >
             <span>🔔 صدای افکت‌ها و تشویق</span>
             <span>{chimesEnabled ? 'روشن' : 'خاموش'}</span>
+          </button>
+
+          {/* کلاس ۳۷ نشانه */}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenLab();
+            }}
+            className="btn-3d w-full bg-emerald-600 hover:bg-emerald-700 border-emerald-800 text-white py-2.5 px-3 rounded-2xl font-black text-xs flex items-center justify-center gap-2 shadow"
+          >
+            <span>🏫</span>
+            <span>کلاس ۳۷ نشانه (صدا و شکل)</span>
           </button>
 
           {/* دکمه استودیو صداگذاری معلم */}

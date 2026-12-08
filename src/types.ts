@@ -82,6 +82,36 @@ export interface PointerState {
   tapping: boolean;
 }
 
+export interface LetterLessonForm {
+  label: string;
+  value: string;
+}
+
+export interface LetterLessonWord {
+  fa: string;
+  ku: string;
+  emoji: string;
+  key?: string;
+}
+
+export interface LetterLesson {
+  id: string;
+  tone: 'red' | 'black';
+  code: string;
+  glyph: string;
+  display: string;
+  sound: string;
+  soundLabel: string;
+  forms: LetterLessonForm[];
+  word: LetterLessonWord;
+  letterKey: string;
+  comboKey: string;
+  comboLabel: string;
+  lessonKey: string;
+  sentenceFa: string;
+  sentenceKu: string;
+}
+
 export interface StudioItem {
   key: string;
   title: string;

@@ -364,6 +364,41 @@ button:focus-visible {
   50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
 }
 
+/* کلاس ۳۷ نشانه: نوشتن نشانه از راست به چپ با مداد */
+@keyframes letterWrite {
+  0% {
+    clip-path: inset(0 0 0 100%);
+    opacity: 0.35;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+@keyframes pencilTrace {
+  0% {
+    left: 78%;
+    opacity: 0;
+    transform: rotate(-18deg);
+  }
+  8% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: 4%;
+    opacity: 0;
+    transform: rotate(-18deg);
+  }
+}
+.anim-write { animation: letterWrite 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-trace { animation: pencilTrace 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
 .anim-float { animation: floatSlow 2.4s ease-in-out infinite; }
 .anim-run-win { animation: runWin 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .anim-run-sec { animation: runSec 2.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
@@ -417,6 +452,8 @@ button:focus-visible {
   .anim-wave,
   .anim-sparkle,
   .anim-merge,
+  .anim-write,
+  .anim-trace,
   .tip-halo,
   .speaking-wave {
     animation-duration: 0.01ms !important;
