@@ -130,6 +130,32 @@ export interface ToastMessage {
   type: ToastType;
 }
 
+/** A settled answer sent from a quiz/game page to the app-level report. */
+export interface QuizAnswerPayload {
+  page: number;
+  questionKey: string;
+  label: string;
+  correct: boolean;
+  wrongCount: number;
+  stars: number;
+}
+
+export interface QuizQuestionResult extends QuizAnswerPayload {
+  /** True once this question has ever been answered correctly. */
+  correct: boolean;
+  /** True once a star has been given for this question (prevents farming stars). */
+  starAwarded: boolean;
+  answeredAt: number;
+}
+
+export type QuizResults = Record<string, QuizQuestionResult>;
+
+export interface QuizResultReporter {
+  reportQuizResult: (payload: QuizAnswerPayload) => void;
+  goToNextPage: () => void;
+  goToResults: () => void;
+}
+
 declare global {
   interface Window {
     EMBEDDED_AUDIO?: Record<string, string>;

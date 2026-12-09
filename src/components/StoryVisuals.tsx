@@ -6,7 +6,7 @@ const MEADOW_BACKDROP_SRC = meadowBackdrop;
 
 interface StoryVisualsProps {
   sceneKey: string;
-  onMiniQuiz: (isCorrect: boolean) => void;
+  onMiniQuiz: (isCorrect: boolean, questionKey: string) => void;
 }
 
 /**
@@ -206,13 +206,13 @@ export function StoryStageFrame({
 
 export function StoryVisuals({ sceneKey, onMiniQuiz }: StoryVisualsProps) {
   const [quizFeedback, setQuizFeedback] = useState<'none' | 'correct' | 'wrong'>('none');
+  const [answered, setAnswered] = useState(false);
 
   const triggerQuiz = (isCorrect: boolean) => {
+    if (answered) return;
+    setAnswered(true);
     setQuizFeedback(isCorrect ? 'correct' : 'wrong');
-    onMiniQuiz(isCorrect);
-    if (!isCorrect) {
-      window.setTimeout(() => setQuizFeedback('none'), 450);
-    }
+    onMiniQuiz(isCorrect, sceneKey);
   };
 
   switch (sceneKey) {
@@ -314,27 +314,47 @@ export function StoryVisuals({ sceneKey, onMiniQuiz }: StoryVisualsProps) {
       );
     case 'story_a_7':
       return (
-        <div className="flex justify-center gap-6">
-          <button
-            type="button"
-            onClick={() => triggerQuiz(true)}
-            className={`btn-3d bg-white/95 border-rose-400 text-red-600 text-6xl font-black px-8 py-3 rounded-3xl shadow-lg ${
-              quizFeedback === 'correct' ? 'cell-correct' : ''
-            }`}
-            aria-label="آ اول با کلاه"
-          >
-            آ
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerQuiz(false)}
-            className={`btn-3d bg-white/95 border-rose-200 text-red-400 text-6xl font-black px-8 py-3 rounded-3xl shadow-lg ${
-              quizFeedback === 'wrong' ? 'cell-wrong' : ''
-            }`}
-            aria-label="ا غیراول بی‌کلاه"
-          >
-            ا
-          </button>
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-xs sm:text-sm font-black text-slate-700 bg-white/90 border border-amber-200 rounded-xl px-3 py-1">
+            کدام «آ» در اول کلمه می‌آید؟
+          </p>
+          <div className="flex justify-center gap-6">
+            <button
+              type="button"
+              disabled={answered}
+              onClick={() => triggerQuiz(true)}
+              className={`btn-3d bg-white/95 border-rose-400 text-red-600 text-6xl font-black px-8 py-3 rounded-3xl shadow-lg ${
+                quizFeedback === 'correct' ? 'cell-correct' : ''
+              } ${answered ? 'opacity-70' : ''}`}
+              aria-label="آ اول با کلاه"
+            >
+              آ
+            </button>
+            <button
+              type="button"
+              disabled={answered}
+              onClick={() => triggerQuiz(false)}
+              className={`btn-3d bg-white/95 border-rose-200 text-red-400 text-6xl font-black px-8 py-3 rounded-3xl shadow-lg ${
+                quizFeedback === 'wrong' ? 'cell-wrong' : ''
+              } ${answered ? 'opacity-70' : ''}`}
+              aria-label="ا غیراول بی‌کلاه"
+            >
+              ا
+            </button>
+          </div>
+          {answered && (
+            <p
+              className={`text-[11px] font-black rounded-xl px-3 py-1 ${
+                quizFeedback === 'correct'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-rose-100 text-rose-800'
+              }`}
+            >
+              {quizFeedback === 'correct'
+                ? '✅ آفرین! «آ» با کلاه در اول کلمه می‌آید.'
+                : '❌ پاسخ درست «آ» با کلاه است. یک بار دیگر در صفحهٔ بعد تمرین کن.'}
+            </p>
+          )}
         </div>
       );
 
@@ -382,27 +402,47 @@ export function StoryVisuals({ sceneKey, onMiniQuiz }: StoryVisualsProps) {
       );
     case 'story_b_6':
       return (
-        <div className="flex justify-center gap-6">
-          <button
-            type="button"
-            onClick={() => triggerQuiz(true)}
-            className={`btn-3d bg-white/95 border-slate-800 text-slate-900 text-6xl font-black px-8 py-3 rounded-3xl shadow-lg ${
-              quizFeedback === 'correct' ? 'cell-correct' : ''
-            }`}
-            aria-label="بـ غیرآخر"
-          >
-            بـ
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerQuiz(false)}
-            className={`btn-3d bg-white/95 border-slate-300 text-slate-700 text-6xl font-black px-8 py-3 rounded-3xl shadow-lg ${
-              quizFeedback === 'wrong' ? 'cell-wrong' : ''
-            }`}
-            aria-label="ب آخر"
-          >
-            ب
-          </button>
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-xs sm:text-sm font-black text-slate-700 bg-white/90 border border-sky-200 rounded-xl px-3 py-1">
+            کدام «ب» به حرف بعدی دست می‌دهد؟
+          </p>
+          <div className="flex justify-center gap-6">
+            <button
+              type="button"
+              disabled={answered}
+              onClick={() => triggerQuiz(true)}
+              className={`btn-3d bg-white/95 border-slate-800 text-slate-900 text-6xl font-black px-8 py-3 rounded-3xl shadow-lg ${
+                quizFeedback === 'correct' ? 'cell-correct' : ''
+              } ${answered ? 'opacity-70' : ''}`}
+              aria-label="بـ غیرآخر"
+            >
+              بـ
+            </button>
+            <button
+              type="button"
+              disabled={answered}
+              onClick={() => triggerQuiz(false)}
+              className={`btn-3d bg-white/95 border-slate-300 text-slate-700 text-6xl font-black px-8 py-3 rounded-3xl shadow-lg ${
+                quizFeedback === 'wrong' ? 'cell-wrong' : ''
+              } ${answered ? 'opacity-70' : ''}`}
+              aria-label="ب آخر"
+            >
+              ب
+            </button>
+          </div>
+          {answered && (
+            <p
+              className={`text-[11px] font-black rounded-xl px-3 py-1 ${
+                quizFeedback === 'correct'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-rose-100 text-rose-800'
+              }`}
+            >
+              {quizFeedback === 'correct'
+                ? '✅ آفرین! «بـ» در اول و میان کلمه به حرف بعدی دست می‌دهد.'
+                : '❌ پاسخ درست «بـ» است؛ «ب» فقط در آخر کلمه می‌آید.'}
+            </p>
+          )}
         </div>
       );
 

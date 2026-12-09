@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { StoryStageFrame, StoryVisuals } from '../components/StoryVisuals';
 import { BLACK_CONSONANTS, RED_VOWELS, STORIES } from '../data/curriculum';
+import { LETTER_LESSONS } from '../data/letterLessons';
 import type { LangMode, LetterPreset } from '../types';
+import { toPersianDigits } from '../utils/digits';
 
 import coverHoopoe from '../assets/images/storybook_cover_hoopoe_1796084220563.jpg';
 
@@ -202,7 +204,7 @@ interface Page3Props {
   onApplyPreset: (preset: LetterPreset) => void;
   onToggleRed: (id: number) => void;
   onToggleBlack: (id: number) => void;
-  onOpenLab: () => void;
+  onOpenLab: (lessonId?: string) => void;
 }
 
 export function Page3LetterPicker({
@@ -231,7 +233,7 @@ export function Page3LetterPicker({
         {/* کلاس کامل ۳۷ نشانه: صدا، شکل و کلمه */}
         <button
           type="button"
-          onClick={onOpenLab}
+          onClick={() => onOpenLab()}
           className="btn-3d w-full bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 border-emerald-800 text-white py-3 px-3 rounded-2xl font-black text-sm sm:text-base shadow-lg flex items-center justify-center gap-2"
         >
           <span className="text-xl">🏫</span>
@@ -246,6 +248,41 @@ export function Page3LetterPicker({
             هەر پیتێک بە جیا ببینە، دەنگی ببیستە و بە وشەیەک فێری ببە.
           </span>
         </p>
+
+        {/* درس تک‌به‌تک همه ۳۷ نشانه — با یک کلیک مستقیم باز می‌شود */}
+        <div className="bg-amber-50/70 rounded-2xl p-3 border border-amber-200 space-y-2">
+          <p className="text-xs font-black text-amber-900 text-center">
+            📚 درس هر نشانه (هر ۳۷ نشانه) | وانەی هەر پیتێک
+          </p>
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {LETTER_LESSONS.map((lesson) => (
+              <button
+                key={lesson.id}
+                type="button"
+                onClick={() => onOpenLab(lesson.id)}
+                className={`shrink-0 w-16 rounded-xl border-2 px-1 py-1.5 flex flex-col items-center gap-0.5 shadow-sm transition hover:-translate-y-0.5 ${
+                  lesson.tone === 'red'
+                    ? 'bg-rose-50 border-rose-200 text-rose-700'
+                    : 'bg-white border-slate-200 text-slate-800'
+                }`}
+                aria-label={`درس نشانه ${lesson.glyph}`}
+              >
+                <span className="text-2xl font-black leading-none baseline-text">
+                  {lesson.glyph}
+                </span>
+                <span className="text-[10px] font-extrabold truncate w-full text-center text-slate-500">
+                  {lesson.display}
+                </span>
+                <span className="text-sm leading-none" aria-hidden="true">
+                  {lesson.word.emoji}
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="text-[10px] font-bold text-amber-800/80 text-center">
+            روی هر کارت بزن تا صدای نشانه، شکل‌هایش، ترکیب و کلمهٔ نمونه را ببینی.
+          </p>
+        </div>
 
         {/* دکمه‌های انتخاب سریع مطابق ترتیب کتاب فارسی اول */}
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -374,7 +411,7 @@ interface StoryPageProps {
   onSetScene: (sceneIdx: number) => void;
   onToggleFullscreen: () => void;
   onPlayAudio: (key: string) => void;
-  onMiniQuiz: (isCorrect: boolean) => void;
+  onMiniQuiz: (isCorrect: boolean, questionKey: string, label: string) => void;
 }
 
 export function StoryPage({
@@ -397,7 +434,7 @@ export function StoryPage({
           key={sc.key}
           type="button"
           onClick={() => onSetScene(i)}
-          aria-label={`صحنه ${i + 1}`}
+          aria-label={`صحنه ${toPersianDigits(i + 1)}`}
           className={`w-3 h-3 rounded-full transition ${
             i === sceneIdx ? 'bg-blue-600 scale-125' : 'bg-slate-300'
           }`}
@@ -419,7 +456,7 @@ export function StoryPage({
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-base sm:text-lg">🎬</span>
             <h2 className="text-xs sm:text-base font-black text-slate-800 truncate">
-              {story.title} ({sceneIdx + 1}/{story.scenes.length})
+              {story.title} ({toPersianDigits(sceneIdx + 1)}/{toPersianDigits(story.scenes.length)})
             </h2>
           </div>
           <button
@@ -436,7 +473,17 @@ export function StoryPage({
           {/* ستون صحنه انیمیشن */}
           <div className="min-h-[190px] flex items-stretch">
             <StoryStageFrame cinema>
-              <StoryVisuals key={scene.key} sceneKey={scene.key} onMiniQuiz={onMiniQuiz} />
+              <StoryVisuals
+                key={scene.key}
+                sceneKey={scene.key}
+                onMiniQuiz={(isCorrect, key) =>
+                  onMiniQuiz(
+                    isCorrect,
+                    `${story.id}:${key}`,
+                    `${story.title} — ${scene.fa.slice(0, 28)}`
+                  )
+                }
+              />
             </StoryStageFrame>
           </div>
 
@@ -500,7 +547,7 @@ export function StoryPage({
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-black text-slate-800">
-            {story.title} ({sceneIdx + 1}/{story.scenes.length})
+            {story.title} ({toPersianDigits(sceneIdx + 1)}/{toPersianDigits(story.scenes.length)})
           </h2>
           <button
             type="button"
@@ -512,7 +559,17 @@ export function StoryPage({
         </div>
 
         <StoryStageFrame>
-          <StoryVisuals key={scene.key} sceneKey={scene.key} onMiniQuiz={onMiniQuiz} />
+          <StoryVisuals
+            key={scene.key}
+            sceneKey={scene.key}
+            onMiniQuiz={(isCorrect, key) =>
+              onMiniQuiz(
+                isCorrect,
+                `${story.id}:${key}`,
+                `${story.title} — ${scene.fa.slice(0, 28)}`
+              )
+            }
+          />
         </StoryStageFrame>
 
         <div className="space-y-2 text-center px-1">

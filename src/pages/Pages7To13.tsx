@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DraggableCard } from '../components/DraggableCard';
+import { QuizResultsPanel } from '../components/QuizResultsPanel';
 import {
   BLACK_CONSONANTS,
   MEANINGFUL_VC,
@@ -14,10 +15,25 @@ import type {
   ComboDirection,
   FindMode,
   PointerSpeed,
+  QuizAnswerPayload,
+  QuizResults,
   ToastType,
   WordItem,
   WorkspaceMode,
 } from '../types';
+import { toKurdishDigits, toPersianDigits } from '../utils/digits';
+
+const QUIZ_ROUND_SIZE = 6;
+const MAX_ATTEMPTS = 3;
+
+function shuffle<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export interface SyncedPointerArgs {
   h1El: HTMLElement | null;
@@ -753,6 +769,9 @@ interface Page10Props {
   movePointerTo: (el: HTMLElement | null) => void;
   onCorrect: (msg: string) => void;
   onWrong: () => void;
+  onResult: (payload: QuizAnswerPayload) => void;
+  onNextPage: () => void;
+  onOpenResults: () => void;
 }
 
 interface FindPair {
@@ -769,14 +788,21 @@ export function Page10FindGame({
   movePointerTo,
   onCorrect,
   onWrong,
+  onResult,
+  onNextPage,
+  onOpenResults,
 }: Page10Props) {
   const [mode, setMode] = useState<FindMode>('rand');
   const [audioOnly, setAudioOnly] = useState<boolean>(false);
   const [peeking, setPeeking] = useState<boolean>(false);
-  const [target, setTarget] = useState<FindPair | null>(null);
   const [correctCell, setCorrectCell] = useState<string | null>(null);
   const [wrongCell, setWrongCell] = useState<string | null>(null);
-  const seqIdxRef = useRef(0);
+  const [roundSeed, setRoundSeed] = useState(0);
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [attempts, setAttempts] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [roundDone, setRoundDone] = useState(false);
+  const [roundScore, setRoundScore] = useState({ correct: 0, wrong: 0 });
   const timerRef = useRef<number | null>(null);
 
   const pairs = useMemo<FindPair[]>(() => {
@@ -789,49 +815,159 @@ export function Page10FindGame({
     return list;
   }, [activeBlacks, activeReds]);
 
-  const pickNextTarget = useCallback(
-    (selectedMode: FindMode, silentIfMissing = false) => {
-      if (!pairs.length) return;
-      setCorrectCell(null);
-      setWrongCell(null);
-      setPeeking(false);
-      const next =
-        selectedMode === 'seq'
-          ? pairs[seqIdxRef.current++ % pairs.length]
-          : pairs[Math.floor(Math.random() * pairs.length)];
-      setTarget(next);
-      playSimpleAudio(getComboKey(next.bId, next.rId, 'cv'), { silentIfMissing });
-    },
-    [pairs, playSimpleAudio]
-  );
+  // Each round is a finite, non-repeating set of questions.
+  const roundPairs = useMemo<FindPair[]>(() => {
+    const ordered = mode === 'seq' ? [...pairs] : shuffle(pairs);
+    return ordered.slice(0, Math.min(QUIZ_ROUND_SIZE, ordered.length));
+  }, [pairs, mode, roundSeed]);
+
+  const target = roundPairs[roundIdx] ?? null;
+  const targetAudioKey = target ? getComboKey(target.bId, target.rId, 'cv') : '';
 
   useEffect(() => {
-    seqIdxRef.current = 0;
-    pickNextTarget(mode, true);
+    setRoundIdx(0);
+    setRoundDone(false);
+    setAttempts(0);
+    setRevealed(false);
+    setCorrectCell(null);
+    setWrongCell(null);
+    setRoundScore({ correct: 0, wrong: 0 });
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pairs, mode]);
 
-  const handleCellTap = (bId: number, rId: number, el: HTMLTableCellElement) => {
-    if (!target) return;
-    const key = `${bId}-${rId}`;
-    if (bId === target.bId && rId === target.rId) {
+  useEffect(() => {
+    setAttempts(0);
+    setRevealed(false);
+    setCorrectCell(null);
+    setWrongCell(null);
+    setPeeking(false);
+    if (target) {
+      playSimpleAudio(getComboKey(target.bId, target.rId, 'cv'), { silentIfMissing: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target?.bId, target?.rId, playSimpleAudio]);
+
+  const settleQuestion = useCallback(
+    (correct: boolean, wrongCount: number) => {
+      if (!target) return;
+      const key = `${target.bId}-${target.rId}`;
+      setRevealed(true);
       setCorrectCell(key);
-      setPeeking(true);
-      movePointerTo(el);
-      onCorrect(`آفرین! «${target.txt}» را پیدا کردی!`);
+      setRoundScore((prev) => ({
+        correct: prev.correct + (correct ? 1 : 0),
+        wrong: prev.wrong + (correct ? 0 : 1),
+      }));
+      onResult({
+        page: 10,
+        questionKey: key,
+        label: `ترکیب «${target.txt}»`,
+        correct,
+        wrongCount,
+        stars: 1,
+      });
+      if (correct) onCorrect(`آفرین! «${target.txt}» را پیدا کردی!`);
       if (timerRef.current) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => pickNextTarget(mode, true), 1100);
+      timerRef.current = window.setTimeout(() => {
+        if (roundIdx + 1 >= roundPairs.length) {
+          setRoundDone(true);
+        } else {
+          setRoundIdx((i) => i + 1);
+        }
+      }, correct ? 1000 : 1600);
+    },
+    [onCorrect, onResult, roundIdx, roundPairs.length, target]
+  );
+
+  const goToNextQuestion = () => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    setAttempts(0);
+    setRevealed(false);
+    setCorrectCell(null);
+    setWrongCell(null);
+    if (roundIdx + 1 >= roundPairs.length) {
+      setRoundDone(true);
     } else {
-      setWrongCell(key);
-      onWrong();
-      window.setTimeout(() => setWrongCell((prev) => (prev === key ? null : prev)), 450);
+      setRoundIdx((i) => i + 1);
     }
   };
 
-  const targetAudioKey = target ? getComboKey(target.bId, target.rId, 'cv') : '';
+  const startNewRound = () => {
+    setRoundSeed((s) => s + 1);
+    setRoundIdx(0);
+    setRoundDone(false);
+    setAttempts(0);
+    setRevealed(false);
+    setCorrectCell(null);
+    setWrongCell(null);
+    setRoundScore({ correct: 0, wrong: 0 });
+  };
+
+  const handleCellTap = (bId: number, rId: number, el: HTMLTableCellElement) => {
+    if (!target || revealed || roundDone) return;
+    const key = `${bId}-${rId}`;
+    if (bId === target.bId && rId === target.rId) {
+      setPeeking(true);
+      movePointerTo(el);
+      settleQuestion(true, attempts);
+    } else {
+      setWrongCell(key);
+      onWrong();
+      const nextAttempts = attempts + 1;
+      setAttempts(nextAttempts);
+      if (nextAttempts >= MAX_ATTEMPTS) {
+        settleQuestion(false, nextAttempts);
+      } else {
+        window.setTimeout(() => setWrongCell((prev) => (prev === key ? null : prev)), 450);
+      }
+    }
+  };
+
+  if (roundDone) {
+    return (
+      <section className="book-page-enter space-y-4">
+        <div className="notebook-paper rounded-3xl p-5 border-2 border-purple-300 shadow-sm text-center space-y-3">
+          <div className="text-4xl">🎉</div>
+          <h3 className="text-lg font-black text-slate-800">دور بازی تمام شد!</h3>
+          <div className="flex items-center justify-center gap-2 text-xs font-black">
+            <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full px-3 py-1">
+              ✅ درست: {toPersianDigits(roundScore.correct)}
+            </span>
+            <span className="bg-rose-100 text-rose-700 border border-rose-200 rounded-full px-3 py-1">
+              ❌ اشتباه: {toPersianDigits(roundScore.wrong)}
+            </span>
+          </div>
+          <p className="text-xs font-bold text-slate-500">
+            سؤال‌های این دور تکرار نشدند. حالا می‌توانی دور تازه‌ای شروع کنی یا به صفحهٔ بعد بروی.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={startNewRound}
+              className="btn-3d px-4 py-2 rounded-2xl bg-purple-600 text-white border-purple-800 text-xs font-black"
+            >
+              🔁 دور جدید
+            </button>
+            <button
+              type="button"
+              onClick={onNextPage}
+              className="btn-3d px-4 py-2 rounded-2xl bg-blue-600 text-white border-blue-800 text-xs font-black"
+            >
+              صفحهٔ بعد ⬅️
+            </button>
+            <button
+              type="button"
+              onClick={onOpenResults}
+              className="px-4 py-2 rounded-2xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black"
+            >
+              📊 دیدن نتیجه‌ها
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="book-page-enter space-y-4">
@@ -880,12 +1016,27 @@ export function Page10FindGame({
             </button>
             <button
               type="button"
-              onClick={() => pickNextTarget(mode)}
+              onClick={goToNextQuestion}
               className="text-xs font-extrabold text-purple-700 bg-purple-50 px-3 py-1.5 rounded-xl border border-purple-200 whitespace-nowrap"
             >
               سوال بعدی ⬅️
             </button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-black">
+          <span className="bg-white/80 border border-purple-200 text-purple-800 rounded-full px-3 py-1">
+            سؤال {toPersianDigits(Math.min(roundIdx + 1, roundPairs.length))} از{' '}
+            {toPersianDigits(roundPairs.length)}
+          </span>
+          <span className="bg-white/80 border border-amber-200 text-amber-900 rounded-full px-3 py-1">
+            فرصت باقی‌مانده: {toPersianDigits(Math.max(0, MAX_ATTEMPTS - attempts))}
+          </span>
+          {revealed && (
+            <span className="bg-emerald-100 border border-emerald-200 text-emerald-800 rounded-full px-3 py-1">
+              پاسخ درست: {target?.txt ?? '—'}
+            </span>
+          )}
         </div>
 
         <div className="bg-purple-50 rounded-2xl p-3 flex items-center justify-between gap-3">
@@ -986,6 +1137,9 @@ interface Page11PointerConnectProps {
   runSyncedPointerCombo: (args: SyncedPointerArgs) => Promise<void>;
   onCorrect: (msg: string) => void;
   onWrong: () => void;
+  onResult: (payload: QuizAnswerPayload) => void;
+  onNextPage: () => void;
+  onOpenResults: () => void;
 }
 
 interface ConnectChallenge {
@@ -1007,9 +1161,16 @@ export function Page11PointerConnect({
   runSyncedPointerCombo,
   onCorrect,
   onWrong,
+  onResult,
+  onNextPage,
+  onOpenResults,
 }: Page11PointerConnectProps) {
   const [challengeDirFilter, setChallengeDirFilter] = useState<'both' | 'cv'>('both');
   const [challengeIdx, setChallengeIdx] = useState<number>(0);
+  const [roundSeed, setRoundSeed] = useState<number>(0);
+  const [attempts, setAttempts] = useState<number>(0);
+  const [roundDone, setRoundDone] = useState<boolean>(false);
+  const [roundScore, setRoundScore] = useState({ correct: 0, wrong: 0 });
   const [pickedFirst, setPickedFirst] = useState<{ kind: 'black' | 'red'; id: number } | null>(
     null
   );
@@ -1070,7 +1231,12 @@ export function Page11PointerConnect({
         ];
   }, [activeBlacks, activeReds, challengeDirFilter]);
 
-  const current = challenges[challengeIdx % challenges.length];
+  const roundChallenges = useMemo<ConnectChallenge[]>(
+    () => shuffle(challenges).slice(0, Math.min(QUIZ_ROUND_SIZE, challenges.length)),
+    [challenges, roundSeed]
+  );
+
+  const current = roundChallenges[challengeIdx] ?? challenges[0];
   const expectedFirstKind: 'black' | 'red' = current.dir === 'cv' ? 'black' : 'red';
   const expectedFirstId = current.dir === 'cv' ? current.bId : current.rId;
   const expectedSecondId = current.dir === 'cv' ? current.rId : current.bId;
@@ -1078,6 +1244,9 @@ export function Page11PointerConnect({
 
   useEffect(() => {
     setChallengeIdx(0);
+    setRoundDone(false);
+    setAttempts(0);
+    setRoundScore({ correct: 0, wrong: 0 });
     setPickedFirst(null);
     setRevealedCell(null);
     setCoachMsg(null);
@@ -1087,13 +1256,82 @@ export function Page11PointerConnect({
     };
   }, [challenges]);
 
-  const advanceChallenge = useCallback(() => {
+  useEffect(() => {
     setPickedFirst(null);
     setRevealedCell(null);
     setCoachMsg(null);
     setShowHint(false);
-    setChallengeIdx((i) => (i + 1) % challenges.length);
-  }, [challenges.length]);
+    setAttempts(0);
+  }, [challengeIdx, roundChallenges]);
+
+  const advanceChallenge = useCallback(() => {
+    if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
+    setPickedFirst(null);
+    setRevealedCell(null);
+    setCoachMsg(null);
+    setShowHint(false);
+    setAttempts(0);
+    if (challengeIdx + 1 >= roundChallenges.length) {
+      setRoundDone(true);
+    } else {
+      setChallengeIdx((i) => i + 1);
+    }
+  }, [challengeIdx, roundChallenges.length]);
+
+  const settleChallenge = useCallback(
+    (correct: boolean, wrongCount: number) => {
+      if (!current) return;
+      const key = `${current.bId}-${current.rId}-${current.dir}`;
+      setRevealedCell(`${current.bId}-${current.rId}`);
+      setRoundScore((prev) => ({
+        correct: prev.correct + (correct ? 1 : 0),
+        wrong: prev.wrong + (correct ? 0 : 1),
+      }));
+      onResult({
+        page: 11,
+        questionKey: key,
+        label: `ساخت «${current.txt}»`,
+        correct,
+        wrongCount,
+        stars: 2,
+      });
+      if (correct) {
+        onCorrect(`آفرین! با پوینتر «${current.txt}» را ساختی!`);
+      } else {
+        setCoachMsg({
+          fa: `پاسخ درست: «${current.firstLabel}» + «${current.secondLabel}» = «${current.txt}». حالا سؤال بعدی!`,
+          ku: `وەڵامی دروست: «${current.firstLabel}» + «${current.secondLabel}» = «${current.txt}». ئێستا پرسیاری داهاتوو!`,
+        });
+      }
+      if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
+      nextTimerRef.current = window.setTimeout(() => advanceChallenge(), correct ? 1100 : 1900);
+    },
+    [advanceChallenge, current, onCorrect, onResult]
+  );
+
+  // After three wrong tries, reveal the answer and move on instead of looping forever.
+  useEffect(() => {
+    if (attempts >= MAX_ATTEMPTS && !revealedCell) {
+      settleChallenge(false, attempts);
+    }
+  }, [attempts, revealedCell, settleChallenge]);
+
+  const registerWrong = useCallback(() => {
+    onWrong();
+    setAttempts((n) => n + 1);
+  }, [onWrong]);
+
+  const startNewRound = () => {
+    setRoundSeed((s) => s + 1);
+    setChallengeIdx(0);
+    setRoundDone(false);
+    setAttempts(0);
+    setRoundScore({ correct: 0, wrong: 0 });
+    setPickedFirst(null);
+    setRevealedCell(null);
+    setCoachMsg(null);
+    setShowHint(false);
+  };
 
   const completeConnection = useCallback(
     async (bId: number, rId: number) => {
@@ -1121,7 +1359,6 @@ export function Page11PointerConnect({
         fa: `آفرین! ${current.firstLabel} + ${current.secondLabel} = ${current.txt} ⭐`,
         ku: `ئافەرین! ${current.firstLabel} + ${current.secondLabel} = ${current.txt} ⭐`,
       });
-      onCorrect(`آفرین! با پوینتر «${current.txt}» را ساختی!`);
 
       await runSyncedPointerCombo({
         h1El,
@@ -1134,17 +1371,16 @@ export function Page11PointerConnect({
         comboKey: currentAudioKey,
       });
 
-      if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
-      nextTimerRef.current = window.setTimeout(() => advanceChallenge(), 1100);
+      settleChallenge(true, attempts);
     },
     [
       activeBlacks,
       activeReds,
-      advanceChallenge,
+      attempts,
       current,
       currentAudioKey,
-      onCorrect,
       runSyncedPointerCombo,
+      settleChallenge,
     ]
   );
 
@@ -1155,7 +1391,7 @@ export function Page11PointerConnect({
       // Step 1: Choosing the starting letter
       if (!pickedFirst) {
         if (kind !== expectedFirstKind) {
-          onWrong();
+          registerWrong();
           setCoachMsg(
             expectedFirstKind === 'black'
               ? {
@@ -1170,7 +1406,7 @@ export function Page11PointerConnect({
           return;
         }
         if (id !== expectedFirstId) {
-          onWrong();
+          registerWrong();
           setCoachMsg({
             fa: `دقت کن! برای «${current.txt}» این نشانه نیست؛ دوباره تلاش کن!`,
             ku: `سەرنج بدە! بۆ «${current.txt}» ئەم پیتە نییە؛ دووبارە هەوڵ بدەوە!`,
@@ -1196,7 +1432,7 @@ export function Page11PointerConnect({
           return;
         }
         setPickedFirst(null);
-        onWrong();
+        registerWrong();
         return;
       }
 
@@ -1206,7 +1442,7 @@ export function Page11PointerConnect({
         const rId = current.dir === 'cv' ? id : pickedFirst.id;
         void completeConnection(bId, rId);
       } else {
-        onWrong();
+        registerWrong();
         setCoachMsg({
           fa: `نزدیک بود! نشانه دوم برای «${current.txt}» یکی دیگر است؛ دوباره امتحان کن!`,
           ku: `نزیک بوو! پیتی دووەم بۆ «${current.txt}» یەکێکی ترە؛ دووبارە هەوڵ بدەوە!`,
@@ -1220,8 +1456,8 @@ export function Page11PointerConnect({
       expectedFirstKind,
       expectedSecondId,
       movePointerTo,
-      onWrong,
       pickedFirst,
+      registerWrong,
       revealedCell,
     ]
   );
@@ -1284,7 +1520,7 @@ export function Page11PointerConnect({
           void completeConnection(current.bId, current.rId);
           return;
         }
-        onWrong();
+        registerWrong();
         setCoachMsg({
           fa: `دوباره امتحان کن! برای «${current.txt}»، پوینتر را از «${current.firstLabel}» بکش به «${current.secondLabel}»!`,
           ku: `دووبارە هەوڵ بدەوە! بۆ «${current.txt}»، نیشاندەرەکە لە «${current.firstLabel}» ڕابکێشە بۆ «${current.secondLabel}»!`,
@@ -1298,6 +1534,51 @@ export function Page11PointerConnect({
   };
 
   const meaning = current.dir === 'vc' ? MEANINGFUL_VC[current.txt] : undefined;
+
+  if (roundDone) {
+    return (
+      <section className="book-page-enter space-y-4">
+        <div className="notebook-paper rounded-3xl p-5 border-2 border-amber-300 shadow-sm text-center space-y-3">
+          <div className="text-4xl">🎉</div>
+          <h3 className="text-lg font-black text-slate-800">دور ساخت‌وساز تمام شد!</h3>
+          <div className="flex items-center justify-center gap-2 text-xs font-black">
+            <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full px-3 py-1">
+              ✅ درست: {toPersianDigits(roundScore.correct)}
+            </span>
+            <span className="bg-rose-100 text-rose-700 border border-rose-200 rounded-full px-3 py-1">
+              ❌ اشتباه: {toPersianDigits(roundScore.wrong)}
+            </span>
+          </div>
+          <p className="text-xs font-bold text-slate-500">
+            سؤال‌های این دور بدون تکرار بودند. می‌توانی دور تازه‌ای شروع کنی یا به صفحهٔ بعد بروی.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={startNewRound}
+              className="btn-3d px-4 py-2 rounded-2xl bg-amber-500 text-white border-orange-700 text-xs font-black"
+            >
+              🔁 دور جدید
+            </button>
+            <button
+              type="button"
+              onClick={onNextPage}
+              className="btn-3d px-4 py-2 rounded-2xl bg-blue-600 text-white border-blue-800 text-xs font-black"
+            >
+              صفحهٔ بعد ⬅️
+            </button>
+            <button
+              type="button"
+              onClick={onOpenResults}
+              className="px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-black"
+            >
+              📊 دیدن نتیجه‌ها
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="book-page-enter space-y-4">
@@ -1362,6 +1643,25 @@ export function Page11PointerConnect({
               سوال بعدی ⬅️
             </button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-black">
+          <span className="bg-white/80 border border-amber-200 text-amber-900 rounded-full px-3 py-1">
+            سؤال {toPersianDigits(Math.min(challengeIdx + 1, roundChallenges.length))} از{' '}
+            {toPersianDigits(roundChallenges.length)}
+            <span className="lang-ku mr-1 text-emerald-700">
+              (پرسیار {toKurdishDigits(Math.min(challengeIdx + 1, roundChallenges.length))} لە{' '}
+              {toKurdishDigits(roundChallenges.length)})
+            </span>
+          </span>
+          <span className="bg-white/80 border border-rose-200 text-rose-800 rounded-full px-3 py-1">
+            فرصت باقی‌مانده: {toPersianDigits(Math.max(0, MAX_ATTEMPTS - attempts))}
+          </span>
+          {revealedCell && (
+            <span className="bg-emerald-100 border border-emerald-200 text-emerald-800 rounded-full px-3 py-1">
+              پاسخ درست: {current.txt}
+            </span>
+          )}
         </div>
 
         <div className="bg-gradient-to-l from-amber-50 to-sky-50 border-2 border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -1530,6 +1830,9 @@ interface Page11Props {
   onWinWord: (word: string) => void;
   onWrong: () => void;
   onToast: (msg: string, type?: ToastType) => void;
+  onResult: (payload: QuizAnswerPayload) => void;
+  onNextPage: () => void;
+  onOpenResults: () => void;
 }
 
 interface PoolCard {
@@ -1547,12 +1850,21 @@ export function Page11CardWorkspace({
   onWinWord,
   onWrong,
   onToast,
+  onResult,
+  onNextPage,
+  onOpenResults,
 }: Page11Props) {
   const [mode, setMode] = useState<WorkspaceMode>('quiz');
-  const [quizWord, setQuizWord] = useState<WordItem | null>(null);
   const [slots, setSlots] = useState<(PoolCard | null)[]>([]);
   const [pool, setPool] = useState<PoolCard[]>([]);
   const [freeCards, setFreeCards] = useState<string[]>([]);
+  const [roundSeed, setRoundSeed] = useState(0);
+  const [wordIdx, setWordIdx] = useState(0);
+  const [attempts, setAttempts] = useState(0);
+  const [showAnswer, setShowAnswer] = useState(false);
+  const [roundDone, setRoundDone] = useState(false);
+  const [roundScore, setRoundScore] = useState({ correct: 0, wrong: 0 });
+  const [locked, setLocked] = useState(false);
   const nextTimerRef = useRef<number | null>(null);
 
   const filteredWords = useMemo(
@@ -1560,47 +1872,103 @@ export function Page11CardWorkspace({
     [activeBlacks, activeReds]
   );
 
-  const loadNextWord = useCallback(
-    (prevWord?: WordItem | null, silentIfMissing = false) => {
-      let pick = filteredWords[Math.floor(Math.random() * filteredWords.length)];
-      if (filteredWords.length > 1 && prevWord && pick.word === prevWord.word) {
-        pick = filteredWords[(filteredWords.indexOf(pick) + 1) % filteredWords.length];
-      }
-      const nextPool: PoolCard[] = pick.parts.map((t, i) => ({
-        id: `w-${i}-${Math.random()}`,
-        text: t,
-        used: false,
-      }));
-      ['آ', 'ب', 'با', 'دا'].forEach((t, i) => {
-        if (!pick.parts.includes(t) && nextPool.length < 5) {
-          nextPool.push({ id: `d-${i}-${Math.random()}`, text: t, used: false });
-        }
-      });
-      nextPool.sort(() => Math.random() - 0.5);
-      setQuizWord(pick);
-      setSlots(new Array(pick.parts.length).fill(null));
-      setPool(nextPool);
-      playSimpleAudio(pick.key, { silentIfMissing });
-    },
-    [filteredWords, playSimpleAudio]
+  // A round uses each word at most once.
+  const roundWords = useMemo(
+    () => shuffle(filteredWords).slice(0, Math.min(QUIZ_ROUND_SIZE, filteredWords.length)),
+    [filteredWords, roundSeed]
   );
+  const quizWord: WordItem | null = roundWords[wordIdx] ?? null;
+
+  const buildPool = useCallback((word: WordItem): PoolCard[] => {
+    const nextPool: PoolCard[] = word.parts.map((t, i) => ({
+      id: `w-${i}-${Math.random()}`,
+      text: t,
+      used: false,
+    }));
+    ['آ', 'ب', 'با', 'دا'].forEach((t, i) => {
+      if (!word.parts.includes(t) && nextPool.length < 5) {
+        nextPool.push({ id: `d-${i}-${Math.random()}`, text: t, used: false });
+      }
+    });
+    return shuffle(nextPool);
+  }, []);
 
   useEffect(() => {
-    loadNextWord(null, true);
+    setWordIdx(0);
+    setRoundDone(false);
+    setAttempts(0);
+    setRoundScore({ correct: 0, wrong: 0 });
     return () => {
       if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredWords]);
 
+  useEffect(() => {
+    if (!quizWord) {
+      setSlots([]);
+      setPool([]);
+      return;
+    }
+    setSlots(new Array(quizWord.parts.length).fill(null));
+    setPool(buildPool(quizWord));
+    setAttempts(0);
+    setShowAnswer(false);
+    setLocked(false);
+    playSimpleAudio(quizWord.key, { silentIfMissing: true });
+  }, [buildPool, playSimpleAudio, quizWord]);
+
+  const advanceWord = useCallback(() => {
+    if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
+    setAttempts(0);
+    setShowAnswer(false);
+    setLocked(false);
+    if (wordIdx + 1 >= roundWords.length) {
+      setRoundDone(true);
+    } else {
+      setWordIdx((i) => i + 1);
+    }
+  }, [roundWords.length, wordIdx]);
+
+  const settleWord = useCallback(
+    (correct: boolean, wrongCount: number) => {
+      if (!quizWord) return;
+      setLocked(true);
+      setRoundScore((prev) => ({
+        correct: prev.correct + (correct ? 1 : 0),
+        wrong: prev.wrong + (correct ? 0 : 1),
+      }));
+      onResult({
+        page: 12,
+        questionKey: `${quizWord.key}:${quizWord.word}`,
+        label: `کلمه «${quizWord.word}»`,
+        correct,
+        wrongCount,
+        stars: 2,
+      });
+      if (correct) {
+        onWinWord(quizWord.word);
+      } else {
+        onWrong();
+        setShowAnswer(true);
+        setSlots(
+          quizWord.parts.map((text, i) => ({ id: `answer-${i}`, text, used: true }))
+        );
+        setPool((prev) => prev.map((c) => ({ ...c, used: true })));
+      }
+      if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
+      nextTimerRef.current = window.setTimeout(() => advanceWord(), correct ? 1200 : 2100);
+    },
+    [advanceWord, onResult, onWinWord, onWrong, quizWord]
+  );
+
   const clearSlots = () => {
-    if (!quizWord) return;
+    if (!quizWord || locked) return;
     setSlots(new Array(quizWord.parts.length).fill(null));
     setPool((prev) => prev.map((c) => ({ ...c, used: false })));
   };
 
   const placeCard = (card: PoolCard, slotIdx: number) => {
-    if (!quizWord) return;
+    if (!quizWord || showAnswer || locked) return;
     playTap();
     const replaced = slots[slotIdx];
     const nextSlots = [...slots];
@@ -1618,24 +1986,39 @@ export function Page11CardWorkspace({
     if (nextSlots.every((v) => v !== null)) {
       const matches = nextSlots.every((v, i) => v?.text === quizWord.parts[i]);
       if (matches) {
-        onWinWord(quizWord.word);
-        if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
-        nextTimerRef.current = window.setTimeout(() => loadNextWord(quizWord, true), 1300);
+        settleWord(true, attempts);
       } else {
-        onWrong();
-        onToast('دوباره امتحان کن 😊', 'error');
-        if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
-        nextTimerRef.current = window.setTimeout(() => {
-          setSlots(new Array(quizWord.parts.length).fill(null));
-          setPool((prev) => prev.map((c) => ({ ...c, used: false })));
-        }, 800);
+        const nextAttempts = attempts + 1;
+        setAttempts(nextAttempts);
+        if (nextAttempts >= MAX_ATTEMPTS) {
+          onToast('پاسخ درست نشان داده می‌شود؛ بعد به کلمهٔ بعدی می‌رویم.', 'error');
+          settleWord(false, nextAttempts);
+        } else {
+          onWrong();
+          onToast('دوباره امتحان کن 😊', 'error');
+          if (nextTimerRef.current) window.clearTimeout(nextTimerRef.current);
+          nextTimerRef.current = window.setTimeout(() => {
+            setSlots(new Array(quizWord.parts.length).fill(null));
+            setPool((prev) => prev.map((c) => ({ ...c, used: false })));
+          }, 800);
+        }
       }
     }
   };
 
+  const startNewRound = () => {
+    setRoundSeed((s) => s + 1);
+    setWordIdx(0);
+    setRoundDone(false);
+    setAttempts(0);
+    setShowAnswer(false);
+    setLocked(false);
+    setRoundScore({ correct: 0, wrong: 0 });
+  };
+
   const removeFromSlot = (slotIdx: number) => {
     const card = slots[slotIdx];
-    if (!card) return;
+    if (!card || locked) return;
     const nextSlots = [...slots];
     nextSlots[slotIdx] = null;
     setSlots(nextSlots);
@@ -1661,6 +2044,51 @@ export function Page11CardWorkspace({
     const found = WORD_BANK.find((x) => x.word === w);
     playSimpleAudio(found ? found.key : '');
   };
+
+  if (mode === 'quiz' && roundDone) {
+    return (
+      <section className="book-page-enter space-y-4">
+        <div className="notebook-paper rounded-3xl p-5 border-2 border-orange-300 shadow-sm text-center space-y-3">
+          <div className="text-4xl">🎉</div>
+          <h3 className="text-lg font-black text-slate-800">دور کلمه‌سازی تمام شد!</h3>
+          <div className="flex items-center justify-center gap-2 text-xs font-black">
+            <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full px-3 py-1">
+              ✅ درست: {toPersianDigits(roundScore.correct)}
+            </span>
+            <span className="bg-rose-100 text-rose-700 border border-rose-200 rounded-full px-3 py-1">
+              ❌ اشتباه: {toPersianDigits(roundScore.wrong)}
+            </span>
+          </div>
+          <p className="text-xs font-bold text-slate-500">
+            هر کلمه فقط یک بار در این دور آمد. حالا دور تازه یا صفحهٔ بعد!
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={startNewRound}
+              className="btn-3d px-4 py-2 rounded-2xl bg-orange-500 text-white border-orange-700 text-xs font-black"
+            >
+              🔁 دور جدید
+            </button>
+            <button
+              type="button"
+              onClick={onNextPage}
+              className="btn-3d px-4 py-2 rounded-2xl bg-blue-600 text-white border-blue-800 text-xs font-black"
+            >
+              صفحهٔ بعد ⬅️
+            </button>
+            <button
+              type="button"
+              onClick={onOpenResults}
+              className="px-4 py-2 rounded-2xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-black"
+            >
+              📊 دیدن نتیجه‌ها
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="book-page-enter space-y-4">
@@ -1694,6 +2122,16 @@ export function Page11CardWorkspace({
       {mode === 'quiz' ? (
         <div className="space-y-3.5">
           <div className="notebook-paper rounded-3xl p-4 border-2 border-orange-200 shadow-sm text-center space-y-3">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-black">
+              <span className="bg-white/80 border border-orange-200 text-orange-900 rounded-full px-3 py-1">
+                کلمه {toPersianDigits(Math.min(wordIdx + 1, roundWords.length))} از{' '}
+                {toPersianDigits(roundWords.length)}
+              </span>
+              <span className="bg-white/80 border border-rose-200 text-rose-800 rounded-full px-3 py-1">
+                فرصت باقی‌مانده: {toPersianDigits(Math.max(0, MAX_ATTEMPTS - attempts))}
+              </span>
+            </div>
+
             <div className="flex items-center justify-center gap-4">
               <span className="text-6xl">{quizWord?.emoji ?? '💧'}</span>
               <div className="text-right space-y-1">
@@ -1734,7 +2172,7 @@ export function Page11CardWorkspace({
                     data-slot-idx={sIdx}
                     className="w-20 h-16 rounded-2xl border-2 border-dashed border-orange-400 bg-white flex items-center justify-center text-orange-300 font-black text-xl tabular-nums"
                   >
-                    {sIdx + 1}
+                    {toPersianDigits(sIdx + 1)}
                   </div>
                 )
               )}
@@ -1750,12 +2188,17 @@ export function Page11CardWorkspace({
               </button>
               <button
                 type="button"
-                onClick={() => loadNextWord(quizWord)}
+                onClick={advanceWord}
                 className="px-3.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-xs font-extrabold"
               >
                 کلمه بعدی ⬅️
               </button>
             </div>
+            {showAnswer && quizWord && (
+              <p className="text-xs font-black text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5">
+                پاسخ درست: «{quizWord.word}» — حالا کلمهٔ بعدی را بساز.
+              </p>
+            )}
           </div>
 
           <div className="bg-white rounded-3xl p-4 border-2 border-blue-100 shadow-sm">
@@ -1876,9 +2319,11 @@ interface Page12Props {
   playTap: () => void;
   playCorrect: () => void;
   playWrong: () => void;
-  onCompleteWorksheet: () => void;
+  onCompleteWorksheet: (wrongCount: number) => void;
   onOpenCertificate: () => void;
   onToast: (msg: string, type?: ToastType) => void;
+  quizResults: QuizResults;
+  onGoToPage: (page: number) => void;
 }
 
 interface WorkbookCard {
@@ -1897,11 +2342,14 @@ export function Page12Workbook({
   onCompleteWorksheet,
   onOpenCertificate,
   onToast,
+  quizResults,
+  onGoToPage,
 }: Page12Props) {
   const blacks = useMemo(() => activeBlacks.slice(0, 4), [activeBlacks]);
   const [filled, setFilled] = useState<Record<string, boolean>>({});
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [wrongKey, setWrongKey] = useState<string | null>(null);
+  const [wrongCount, setWrongCount] = useState(0);
   const [deck, setDeck] = useState<WorkbookCard[]>([]);
 
   const initDeck = useCallback(() => {
@@ -1915,6 +2363,7 @@ export function Page12Workbook({
     setFilled({});
     setSelectedKey(null);
     setWrongKey(null);
+    setWrongCount(0);
     setDeck(cards);
   }, [blacks, activeReds]);
 
@@ -1930,10 +2379,11 @@ export function Page12Workbook({
       playCorrect();
       const total = blacks.length * activeReds.length;
       if (Object.keys(nextFilled).length === total) {
-        onCompleteWorksheet();
+        onCompleteWorksheet(wrongCount);
       }
     } else {
       playWrong();
+      setWrongCount((n) => n + 1);
       const targetKey = `${tb}-${tr}`;
       setWrongKey(targetKey);
       window.setTimeout(() => setWrongKey((prev) => (prev === targetKey ? null : prev)), 450);
@@ -2038,6 +2488,8 @@ export function Page12Workbook({
           )}
         </div>
       </div>
+
+      <QuizResultsPanel results={quizResults} onGoToPage={onGoToPage} />
 
       <button
         type="button"

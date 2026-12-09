@@ -1,5 +1,6 @@
 import { PAGE_TITLES, PARENT_GUIDES } from '../data/curriculum';
 import type { LangMode } from '../types';
+import { toPersianDigits } from '../utils/digits';
 
 interface SideDrawerProps {
   open: boolean;
@@ -154,7 +155,7 @@ export function SideDrawer({
                     }`}
                   >
                     <span className="w-5 h-5 rounded-full bg-white border text-[10px] flex items-center justify-center shrink-0 tabular-nums">
-                      {p}
+                      {toPersianDigits(p)}
                     </span>
                     <span className="truncate">{title}</span>
                   </button>

@@ -27,6 +27,8 @@ import type {
   PointerSpeed,
   PointerSplitPoints,
   PointerState,
+  QuizAnswerPayload,
+  QuizResults,
   ToastMessage,
   ToastType,
 } from './types';
@@ -39,6 +41,7 @@ import {
   playWrongChime,
 } from './utils/chimes';
 import { fireConfetti } from './utils/confetti';
+import { toPersianDigits } from './utils/digits';
 import { resolveAudioClip } from './utils/ttsPrompts';
 
 const PROGRESS_KEY = 'yarWizardProg_v1';
@@ -47,6 +50,7 @@ interface SavedProgress {
   stars?: number;
   name?: string;
   lang?: LangMode;
+  quiz?: QuizResults;
 }
 
 function loadSavedProgress(): SavedProgress {
@@ -83,6 +87,18 @@ export default function App() {
   const [stars, setStars] = useState<number>(
     typeof initialProgress.stars === 'number' ? initialProgress.stars : 0
   );
+  const [quizResults, setQuizResults] = useState<QuizResults>(
+    initialProgress.quiz && typeof initialProgress.quiz === 'object' ? initialProgress.quiz : {}
+  );
+  const awardedRef = useRef<Set<string>>(
+    new Set(
+      Object.entries(
+        initialProgress.quiz && typeof initialProgress.quiz === 'object' ? initialProgress.quiz : {}
+      )
+        .filter(([, result]) => result.starAwarded)
+        .map(([key]) => key)
+    )
+  );
   const [studentName, setStudentName] = useState<string>(
     typeof initialProgress.name === 'string' ? initialProgress.name : ''
   );
@@ -100,6 +116,7 @@ export default function App() {
   const [certOpen, setCertOpen] = useState<boolean>(false);
   const [studioOpen, setStudioOpen] = useState<boolean>(false);
   const [labOpen, setLabOpen] = useState<boolean>(false);
+  const [labLessonId, setLabLessonId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   // Audio map & pointer split settings
@@ -157,14 +174,17 @@ export default function App() {
     });
   }, []);
 
-  // Persist user progress whenever stars, name, or language changes
+  // Persist user progress whenever stars, name, language, or quiz results change
   useEffect(() => {
     try {
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ stars, name: studentName, lang }));
+      localStorage.setItem(
+        PROGRESS_KEY,
+        JSON.stringify({ stars, name: studentName, lang, quiz: quizResults })
+      );
     } catch {
       // ignore storage quota errors
     }
-  }, [stars, studentName, lang]);
+  }, [stars, studentName, lang, quizResults]);
 
   const showToast = useCallback((text: string, type: ToastType = 'info') => {
     setToast({ text, type });
@@ -410,10 +430,38 @@ export default function App() {
     [cancelPointerChoreography]
   );
 
-  const addStars = useCallback(
-    (n: number, msg?: string) => {
-      setStars((prev) => prev + n);
-      if (msg) showToast(`⭐ ${msg}`, 'success');
+  /**
+   * Records one settled quiz answer. Stars are awarded only the first time a
+   * question is answered correctly, so repeating a game cannot farm stars.
+   */
+  const handleQuizResult = useCallback(
+    (payload: QuizAnswerPayload) => {
+      const fullKey = `p${payload.page}:${payload.questionKey}`;
+      const firstCorrect = payload.correct && !awardedRef.current.has(fullKey);
+
+      if (firstCorrect) {
+        awardedRef.current.add(fullKey);
+        const starsForAnswer = Math.max(1, payload.stars);
+        setStars((prev) => prev + starsForAnswer);
+        showToast(`⭐ آفرین! ${payload.label} (+${toPersianDigits(starsForAnswer)} ستاره)`, 'success');
+      } else if (!payload.correct) {
+        showToast(`این سؤال را یک بار دیگر تمرین کن: ${payload.label}`, 'error');
+      }
+
+      setQuizResults((prev) => {
+        const previous = prev[fullKey];
+        if (previous?.correct && previous.starAwarded && payload.correct) return prev;
+        return {
+          ...prev,
+          [fullKey]: {
+            ...payload,
+            correct: Boolean(previous?.correct) || payload.correct,
+            wrongCount: Math.max(previous?.wrongCount ?? 0, payload.wrongCount),
+            starAwarded: Boolean(previous?.starAwarded) || firstCorrect,
+            answeredAt: Date.now(),
+          },
+        };
+      });
     },
     [showToast]
   );
@@ -505,18 +553,27 @@ export default function App() {
     setSplitPoints(next);
   };
 
-  const handleStoryMiniQuiz = (isCorrect: boolean) => {
+  const handleStoryMiniQuiz = (
+    pageNo: number,
+    isCorrect: boolean,
+    questionKey: string,
+    label: string
+  ) => {
     if (isCorrect) {
       playCorrectChime(chimesEnabled);
       fireConfetti();
-      addStars(1, 'آفرین! یک ستاره گرفتی!');
     } else {
       playWrongChime(chimesEnabled);
     }
+    handleQuizResult({
+      page: pageNo,
+      questionKey,
+      label,
+      correct: isCorrect,
+      wrongCount: isCorrect ? 0 : 1,
+      stars: 1,
+    });
   };
-
-  const toPersianDigits = (n: number) =>
-    String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
   return (
     <>
@@ -566,7 +623,7 @@ export default function App() {
             aria-label="کارنامه ستاره‌دار"
           >
             <span>⭐</span>
-            <span>{stars}</span>
+            <span>{toPersianDigits(stars)}</span>
           </button>
         </div>
       </header>
@@ -584,6 +641,7 @@ export default function App() {
         onOpenStudio={() => setStudioOpen(true)}
         onOpenLab={() => {
           playTapChime(chimesEnabled);
+          setLabLessonId(null);
           setLabOpen(true);
         }}
         onSelectPage={goToPage}
@@ -609,8 +667,9 @@ export default function App() {
             onApplyPreset={applyLetterPreset}
             onToggleRed={toggleRed}
             onToggleBlack={toggleBlack}
-            onOpenLab={() => {
+            onOpenLab={(lessonId) => {
               playTapChime(chimesEnabled);
+              setLabLessonId(lessonId ?? null);
               setLabOpen(true);
             }}
           />
@@ -632,7 +691,9 @@ export default function App() {
             }}
             onToggleFullscreen={toggleStoryFullscreen}
             onPlayAudio={playSimpleAudio}
-            onMiniQuiz={handleStoryMiniQuiz}
+            onMiniQuiz={(isCorrect, questionKey, label) =>
+              handleStoryMiniQuiz(page, isCorrect, questionKey, label)
+            }
           />
         )}
         {page === 7 && (
@@ -676,12 +737,14 @@ export default function App() {
             speakingKey={speakingKey}
             playSimpleAudio={playSimpleAudio}
             movePointerTo={moveMetalPointerTo}
-            onCorrect={(msg) => {
+            onCorrect={() => {
               playCorrectChime(chimesEnabled);
               fireConfetti();
-              addStars(1, msg);
             }}
             onWrong={() => playWrongChime(chimesEnabled)}
+            onResult={handleQuizResult}
+            onNextPage={() => goToPage(11)}
+            onOpenResults={() => goToPage(13)}
           />
         )}
         {page === 11 && (
@@ -693,12 +756,14 @@ export default function App() {
             movePointerTo={moveMetalPointerTo}
             movePointerToPoint={moveMetalPointerToPoint}
             runSyncedPointerCombo={runSyncedPointerCombo}
-            onCorrect={(msg) => {
+            onCorrect={() => {
               playCorrectChime(chimesEnabled);
               fireConfetti();
-              addStars(2, msg);
             }}
             onWrong={() => playWrongChime(chimesEnabled)}
+            onResult={handleQuizResult}
+            onNextPage={() => goToPage(12)}
+            onOpenResults={() => goToPage(13)}
           />
         )}
         {page === 12 && (
@@ -708,13 +773,15 @@ export default function App() {
             speakingKey={speakingKey}
             playTap={() => playTapChime(chimesEnabled)}
             playSimpleAudio={playSimpleAudio}
-            onWinWord={(word) => {
+            onWinWord={() => {
               playWinChime(chimesEnabled);
               fireConfetti();
-              addStars(2, `آفرین! کلمه «${word}» را ساختی!`);
             }}
             onWrong={() => playWrongChime(chimesEnabled)}
             onToast={showToast}
+            onResult={handleQuizResult}
+            onNextPage={() => goToPage(13)}
+            onOpenResults={() => goToPage(13)}
           />
         )}
         {page === 13 && (
@@ -724,13 +791,22 @@ export default function App() {
             playTap={() => playTapChime(chimesEnabled)}
             playCorrect={() => playCorrectChime(chimesEnabled)}
             playWrong={() => playWrongChime(chimesEnabled)}
-            onCompleteWorksheet={() => {
+            onCompleteWorksheet={(wrongCount) => {
               fireConfetti();
               playWinChime(chimesEnabled);
-              addStars(3, 'آفرین! کاربرگ کامل شد! (+۳ ستاره)');
+              handleQuizResult({
+                page: 13,
+                questionKey: `worksheet:${activeBlacks.join('-')}_${activeReds.join('-')}`,
+                label: 'کاربرگ نگارش',
+                correct: true,
+                wrongCount,
+                stars: 3,
+              });
             }}
             onOpenCertificate={() => setCertOpen(true)}
             onToast={showToast}
+            quizResults={quizResults}
+            onGoToPage={goToPage}
           />
         )}
       </main>
@@ -814,9 +890,11 @@ export default function App() {
         open={labOpen}
         lang={lang}
         speakingKey={speakingKey}
+        initialLessonId={labLessonId}
         onClose={() => {
           cancelPointerChoreography();
           setLabOpen(false);
+          setLabLessonId(null);
         }}
         onPlay={playSimpleAudio}
         onPlayAsync={playSimpleAudioAsync}

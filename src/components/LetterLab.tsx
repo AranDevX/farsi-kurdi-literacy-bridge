@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LETTER_LESSONS, LETTER_LESSONS_BY_ID } from '../data/letterLessons';
 import type { LangMode, LetterLesson } from '../types';
+import { toPersianDigits } from '../utils/digits';
 
 const HEARD_KEY = 'yarWizardLetterLab_v1';
 
@@ -28,6 +29,8 @@ interface LetterLabProps {
   open: boolean;
   lang: LangMode;
   speakingKey: string | null;
+  /** Optional lesson to open immediately (used by the Page 3 lesson strip). */
+  initialLessonId?: string | null;
   onClose: () => void;
   onPlay: (key: string) => void;
   onPlayAsync: (key: string) => Promise<boolean>;
@@ -39,6 +42,7 @@ export function LetterLab({
   open,
   lang,
   speakingKey,
+  initialLessonId = null,
   onClose,
   onPlay,
   onPlayAsync,
@@ -83,6 +87,19 @@ export function LetterLab({
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
   }, [open, view, selectedId]);
+
+  // Deep-link from Page 3: open the requested letter lesson straight away.
+  useEffect(() => {
+    if (!open) return;
+    if (initialLessonId && LETTER_LESSONS_BY_ID[initialLessonId]) {
+      stopSequence();
+      setSelectedId(initialLessonId);
+      setView('lesson');
+      setStageNonce((n) => n + 1);
+    } else {
+      setView('grid');
+    }
+  }, [open, initialLessonId, stopSequence]);
 
   useEffect(() => {
     if (!open) return;
@@ -217,7 +234,7 @@ export function LetterLab({
             dir="ltr"
             className="text-[11px] font-black text-emerald-800 tabular-nums whitespace-nowrap inline-block"
           >
-            {heardCount} / {LETTER_LESSONS.length}
+            {toPersianDigits(heardCount)} / {toPersianDigits(LETTER_LESSONS.length)}
           </span>
         </div>
       </div>
@@ -301,8 +318,8 @@ export function LetterLab({
             dir="ltr"
             className="text-[11px] font-black text-slate-500 tabular-nums inline-block"
           >
-            {LETTER_LESSONS.findIndex((item) => item.id === selected.id) + 1} /{' '}
-            {LETTER_LESSONS.length}
+            {toPersianDigits(LETTER_LESSONS.findIndex((item) => item.id === selected.id) + 1)} /{' '}
+            {toPersianDigits(LETTER_LESSONS.length)}
           </span>
           <button
             type="button"
@@ -546,7 +563,7 @@ export function LetterLab({
             <div className="text-[10px] font-bold text-slate-500">گوش داده‌شده</div>
             <div className="text-sm font-black text-emerald-700 tabular-nums">
               <span dir="ltr" className="inline-block">
-                {heardCount} / {LETTER_LESSONS.length}
+                {toPersianDigits(heardCount)} / {toPersianDigits(LETTER_LESSONS.length)}
               </span>
             </div>
           </div>

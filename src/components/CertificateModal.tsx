@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import certTrophy from '../assets/images/certificate_trophy_badge_1796084222297.jpg';
+import { toPersianDigits } from '../utils/digits';
 
 const CERT_TROPHY_SRC = certTrophy;
 
@@ -65,7 +66,9 @@ export function CertificateModal({
           className="text-center font-extrabold text-slate-800 bg-white border-2 border-amber-300 rounded-2xl px-4 py-2 text-sm outline-none w-64 max-w-full"
         />
         <div className="bg-white rounded-2xl p-4 border-2 border-amber-200 shadow-sm">
-          <div className="text-4xl font-black text-amber-500 tabular-nums">⭐ {stars}</div>
+          <div className="text-4xl font-black text-amber-500 tabular-nums">
+            ⭐ {toPersianDigits(stars)}
+          </div>
           <div className="text-xs font-bold text-slate-500 mt-1">ستاره‌های من | ئەستێرەکانم</div>
         </div>
         <p className="bg-sky-100 text-sky-900 text-xs font-extrabold p-3 rounded-2xl">
