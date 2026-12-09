@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test src/data/curriculum.test.ts",
     "audio:build": "tsx scripts/buildAudioItems.ts",
+    "audio:manifest": "tsx scripts/buildAudioManifest.ts",
     "audio:generate": "python scripts/generate_audio.py"
   },
   "dependencies": {
