@@ -11,6 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test src/data/curriculum.test.ts",
+    "deploy:watch": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/watch-deploy.ps1",
     "audio:build": "tsx scripts/buildAudioItems.ts",
     "audio:manifest": "tsx scripts/buildAudioManifest.ts",
     "audio:generate": "python scripts/generate_audio.py"
