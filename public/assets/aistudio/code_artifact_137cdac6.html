@@ -823,7 +823,7 @@
       { id: 1, code: 'ae', label: 'اَ ـَ',       initial: 'اَ', nonInit: 'ـَ', suffix: '\u064E', speech: 'اَ' },
       { id: 2, code: 'oo', label: 'او و',        initial: 'او', nonInit: 'و',  suffix: 'و',      speech: 'او' },
       { id: 3, code: 'ee', label: 'ایـ یـ ی ای', initial: 'ای', nonInit: 'ی',  suffix: 'ی',      speech: 'ای' },
-      { id: 4, code: 'eh', label: 'اِ ـِ ـه ه',  initial: 'اِ', nonInit: 'ـِ', suffix: '\u0650', speech: 'اِ' },
+      { id: 4, code: 'eh', label: 'اِ ـِ (ـه) ه',  initial: 'اِ', nonInit: 'ـِ', final: 'ـه', suffix: '\u0650', speech: 'اِ' },
       { id: 5, code: 'oh', label: 'اُ ـُ',       initial: 'اُ', nonInit: 'ـُ', suffix: '\u064F', speech: 'اُ' }
     ];
 
@@ -848,8 +848,8 @@
       { id: 17, code: 'l',  char: 'ل', nonFinal: 'لـ', final: 'ل', display: 'لـ ل',        pure: 'لْ' },
       { id: 18, code: 'j',  char: 'ج', nonFinal: 'جـ', final: 'ج', display: 'جـ ج',        pure: 'جْ' },
       { id: 19, code: 'h',  char: 'ه', nonFinal: 'هـ', final: 'ه', display: 'هـ ـهـ ـه ه', pure: 'هْ', isHe: true },
-      { id: 20, code: 'zh', char: 'ژ', nonFinal: 'ژ',  final: 'ژ', display: 'ژ',           pure: 'ژْ' },
-      { id: 21, code: 'ch', char: 'چ', nonFinal: 'چـ', final: 'چ', display: 'چـ چ',        pure: 'چْ' },
+      { id: 20, code: 'ch', char: 'چ', nonFinal: 'چـ', final: 'چ', display: 'چـ چ',        pure: 'چْ' },
+      { id: 21, code: 'zh', char: 'ژ', nonFinal: 'ژ',  final: 'ژ', display: 'ژ',           pure: 'ژْ' },
       { id: 22, code: 'sd', char: 'ص', nonFinal: 'صـ', final: 'ص', display: 'صـ ص',        pure: 'صْ' },
       { id: 23, code: 'zl', char: 'ذ', nonFinal: 'ذ',  final: 'ذ', display: 'ذ',           pure: 'ذْ' },
       { id: 24, code: 'ey', char: 'ع', nonFinal: 'عـ', final: 'ع', display: 'عـ ـعـ ـع ع', pure: 'عْ' },
@@ -897,6 +897,12 @@
     function getComboKey(bIdx, rIdx, dir = 'cv') {
       const b = BLACK_CONSONANTS[bIdx], r = RED_VOWELS[rIdx];
       return dir === 'vc' ? `comb_${r.code}_${b.code}` : `comb_${b.code}_${r.code}`;
+    }
+
+    function getRedHeaderLabel(rIdx, dir = 'cv') {
+      const r = RED_VOWELS[rIdx];
+      if (dir === 'vc') return r.initial;
+      return r.final ? `${r.nonInit} (${r.final})` : r.nonInit;
     }
 
     /*************************************************************************
@@ -1529,7 +1535,7 @@
     function renderPage8Table() {
       const table = document.getElementById('p8Table');
       let html = '<thead><tr><th class="corner-cell text-xs">سیاه + قرمز</th>';
-      STATE.activeReds.forEach(rId => { html += `<th id="p8-r-${rId}" onclick="onP8Red(${rId})" class="text-base">${RED_VOWELS[rId].nonInit}</th>`; });
+      STATE.activeReds.forEach(rId => { html += `<th id="p8-r-${rId}" onclick="onP8Red(${rId})" class="text-base">${getRedHeaderLabel(rId, 'cv')}</th>`; });
       html += '</tr></thead><tbody>';
       STATE.activeBlacks.forEach(bId => {
         html += `<tr><th id="p8-b-${bId}" onclick="onP8Black(${bId})" class="black-cell text-lg">${BLACK_CONSONANTS[bId].nonFinal}</th>`;
@@ -1639,7 +1645,7 @@
     function nextFindTarget() {
       const table = document.getElementById('p10Table');
       let html = '<thead><tr><th class="corner-cell text-xs">پیدا کن</th>';
-      STATE.activeReds.forEach(rId => { html += `<th class="text-base">${RED_VOWELS[rId].nonInit}</th>`; });
+      STATE.activeReds.forEach(rId => { html += `<th class="text-base">${getRedHeaderLabel(rId, 'cv')}</th>`; });
       html += '</tr></thead><tbody>';
       const pairs = [];
       STATE.activeBlacks.forEach(bId => {
@@ -1817,7 +1823,7 @@
       const table = document.getElementById('p12Table');
       const blacks = STATE.activeBlacks.slice(0, 4);
       let html = '<thead><tr><th class="corner-cell text-xs">کاربرگ من</th>';
-      STATE.activeReds.forEach(rId => { html += `<th class="text-base">${RED_VOWELS[rId].nonInit}</th>`; });
+      STATE.activeReds.forEach(rId => { html += `<th class="text-base">${getRedHeaderLabel(rId, 'cv')}</th>`; });
       html += '</tr></thead><tbody>';
 
       const rem = [];

@@ -22,6 +22,8 @@ export interface RedVowel {
   label: string;
   initial: string;
   nonInit: string;
+  /** Optional final form shown in the textbook's lesson strip (e.g. «ـه» for اِ). */
+  final?: string;
   suffix: string;
   speech: string;
 }

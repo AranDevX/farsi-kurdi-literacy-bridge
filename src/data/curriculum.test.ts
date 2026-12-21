@@ -11,8 +11,10 @@ import {
   WORD_BANK,
   getComboKey,
   getFilteredWordsForSelection,
+  getRedHeaderLabel,
   makeCombo,
 } from './curriculum';
+import { LETTER_LESSONS_BY_ID } from './letterLessons';
 import {
   getScopedAudioKey,
   isPureConsonantClip,
@@ -39,6 +41,31 @@ test('curriculum defines 6 red vowels, 31 black consonants, and bilingual table 
   assert.equal(BLACK_CONSONANTS[0].pure, 'بْ');
   assert.ok(TABLE_INTRO_SCRIPT.fa.includes('جدول'));
   assert.ok(TABLE_INTRO_SCRIPT.ku.includes('خشتە'));
+});
+
+test('official textbook order and forms: چ before ژ and vowel اِ includes final ـه', () => {
+  // کتاب فارسی اول: درس ۱۴ «هـ ـهـ ـه ه» و «چـ چ»؛ درس ۱۵ «ژ»
+  assert.deepEqual(
+    BLACK_CONSONANTS.slice(19, 22).map((b) => b.char),
+    ['ه', 'چ', 'ژ']
+  );
+  assert.deepEqual(
+    BLACK_CONSONANTS.map((b) => b.id),
+    BLACK_CONSONANTS.map((_, i) => i)
+  );
+  assert.equal(BLACK_CONSONANTS[20].code, 'ch');
+  assert.equal(BLACK_CONSONANTS[21].code, 'zh');
+
+  // کتاب فارسی اول، درس ۷: «اِ ـِ (ـه) ه»
+  assert.equal(RED_VOWELS[4].label, 'اِ ـِ (ـه) ه');
+  assert.equal(RED_VOWELS[4].final, 'ـه');
+  assert.equal(getRedHeaderLabel(4, 'cv'), 'ـِ (ـه)');
+  assert.equal(getRedHeaderLabel(4, 'vc'), 'اِ');
+  assert.equal(getRedHeaderLabel(1, 'cv'), 'ـَ');
+
+  const ehForms = LETTER_LESSONS_BY_ID.vow_eh.forms.map((f) => f.value);
+  assert.ok(ehForms.includes('ـه'));
+  assert.ok(ehForms.includes('ه'));
 });
 
 test('two-way combination generator preserves strict official textbook orthography', () => {

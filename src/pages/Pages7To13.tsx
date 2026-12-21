@@ -9,6 +9,7 @@ import {
   WORD_BANK,
   getComboKey,
   getFilteredWordsForSelection,
+  getRedHeaderLabel,
   makeCombo,
 } from '../data/curriculum';
 import type {
@@ -416,7 +417,7 @@ export function Page7AutoDemo({
                   id={`p7-r-${rId}`}
                   className={`text-lg ${introHighlight === 'red' ? 'ptr-header-active' : ''}`}
                 >
-                  {activeTableMode === 'cv' ? RED_VOWELS[rId].nonInit : RED_VOWELS[rId].initial}
+                  {getRedHeaderLabel(rId, activeTableMode)}
                 </th>
               ))}
             </tr>
@@ -574,7 +575,7 @@ export function Page8BlackRedTable({
                   onClick={() => handleRedClick(rId)}
                   className="text-base"
                 >
-                  {RED_VOWELS[rId].nonInit}
+                  {getRedHeaderLabel(rId, 'cv')}
                 </th>
               ))}
             </tr>
@@ -717,7 +718,7 @@ export function Page9RedBlackTable({
                   onClick={() => handleRedClick(rId)}
                   className="text-base"
                 >
-                  {RED_VOWELS[rId].initial}
+                  {getRedHeaderLabel(rId, 'vc')}
                 </th>
               ))}
             </tr>
@@ -1092,7 +1093,7 @@ export function Page10FindGame({
               <th className="corner-cell text-xs">پیدا کن</th>
               {activeReds.map((rId) => (
                 <th key={rId} className="text-base">
-                  {RED_VOWELS[rId].nonInit}
+                  {getRedHeaderLabel(rId, 'cv')}
                 </th>
               ))}
             </tr>
@@ -1760,7 +1761,7 @@ export function Page11PointerConnect({
                       isPicked ? 'ptr-header-active' : ''
                     } ${isHintFirst || isHintSecond ? 'connect-hint-pulse' : ''}`}
                   >
-                    {current.dir === 'cv' ? RED_VOWELS[rId].nonInit : RED_VOWELS[rId].initial}
+                    {getRedHeaderLabel(rId, current.dir)}
                   </th>
                 );
               })}
@@ -2414,7 +2415,7 @@ export function Page12Workbook({
               <th className="corner-cell text-xs">کاربرگ من</th>
               {activeReds.map((rId) => (
                 <th key={rId} className="text-base">
-                  {RED_VOWELS[rId].nonInit}
+                  {getRedHeaderLabel(rId, 'cv')}
                 </th>
               ))}
             </tr>

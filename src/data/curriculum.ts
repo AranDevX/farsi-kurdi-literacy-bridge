@@ -93,7 +93,7 @@ export const RED_VOWELS: RedVowel[] = [
   { id: 1, code: 'ae', label: 'اَ ـَ', initial: 'اَ', nonInit: 'ـَ', suffix: '\u064E', speech: 'اَ' },
   { id: 2, code: 'oo', label: 'او و', initial: 'او', nonInit: 'و', suffix: 'و', speech: 'او' },
   { id: 3, code: 'ee', label: 'ایـ یـ ی ای', initial: 'ای', nonInit: 'ی', suffix: 'ی', speech: 'ای' },
-  { id: 4, code: 'eh', label: 'اِ ـِ ـه ه', initial: 'اِ', nonInit: 'ـِ', suffix: '\u0650', speech: 'اِ' },
+  { id: 4, code: 'eh', label: 'اِ ـِ (ـه) ه', initial: 'اِ', nonInit: 'ـِ', final: 'ـه', suffix: '\u0650', speech: 'اِ' },
   { id: 5, code: 'oh', label: 'اُ ـُ', initial: 'اُ', nonInit: 'ـُ', suffix: '\u064F', speech: 'اُ' },
 ];
 
@@ -118,8 +118,9 @@ export const BLACK_CONSONANTS: BlackConsonant[] = [
   { id: 17, code: 'l', char: 'ل', nonFinal: 'لـ', final: 'ل', display: 'لـ ل', pure: 'لْ' },
   { id: 18, code: 'j', char: 'ج', nonFinal: 'جـ', final: 'ج', display: 'جـ ج', pure: 'جْ' },
   { id: 19, code: 'h', char: 'ه', nonFinal: 'هـ', final: 'ه', display: 'هـ ـهـ ـه ه', pure: 'هْ', isHe: true },
-  { id: 20, code: 'zh', char: 'ژ', nonFinal: 'ژ', final: 'ژ', display: 'ژ', pure: 'ژْ' },
-  { id: 21, code: 'ch', char: 'چ', nonFinal: 'چـ', final: 'چ', display: 'چـ چ', pure: 'چْ' },
+  // کتاب فارسی اول، درس ۱۴: «هـ ـهـ ـه ه» و «چـ چ» با هم؛ درس ۱۵: «ژ»
+  { id: 20, code: 'ch', char: 'چ', nonFinal: 'چـ', final: 'چ', display: 'چـ چ', pure: 'چْ' },
+  { id: 21, code: 'zh', char: 'ژ', nonFinal: 'ژ', final: 'ژ', display: 'ژ', pure: 'ژْ' },
   { id: 22, code: 'sd', char: 'ص', nonFinal: 'صـ', final: 'ص', display: 'صـ ص', pure: 'صْ' },
   { id: 23, code: 'zl', char: 'ذ', nonFinal: 'ذ', final: 'ذ', display: 'ذ', pure: 'ذْ' },
   { id: 24, code: 'ey', char: 'ع', nonFinal: 'عـ', final: 'ع', display: 'عـ ـعـ ـع ع', pure: 'عْ' },
@@ -213,6 +214,17 @@ export function getComboKey(bIdx: number, rIdx: number, dir: ComboDirection = 'c
   // (e.g. red «اَ» + black «ی» and red «آ» + black «ع» both produced
   // "comb_aey"), which made two different combos share one audio clip.
   return dir === 'vc' ? `comb_${r.code}_${b.code}` : `comb_${b.code}_${r.code}`;
+}
+
+/**
+ * Header text for a red-vowel column. When the vowel comes after the
+ * consonant (cv), the final textbook form (if any, e.g. «ـه» for اِ) is shown
+ * next to the connecting form, just like the lesson strip in کتاب فارسی.
+ */
+export function getRedHeaderLabel(rIdx: number, dir: ComboDirection = 'cv'): string {
+  const r = RED_VOWELS[rIdx];
+  if (dir === 'vc') return r.initial;
+  return r.final ? `${r.nonInit} (${r.final})` : r.nonInit;
 }
 
 export function getFilteredWordsForSelection(

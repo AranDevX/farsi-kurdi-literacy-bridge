@@ -101,6 +101,8 @@ const VOWEL_LESSONS: Record<string, VowelLessonData> = {
     forms: [
       { label: 'آغاز', value: 'اِ' },
       { label: 'در پیوند', value: 'ـِ' },
+      { label: 'پایان (چسبیده)', value: 'ـه' },
+      { label: 'پایان (تنها)', value: 'ه' },
     ],
   },
   oh: {
